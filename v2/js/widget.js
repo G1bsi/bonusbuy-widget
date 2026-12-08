@@ -133,10 +133,36 @@ const tileHead = (label) => {
     : `<span class="k">${esc(label)}</span>`;
 };
 
+// Колесо стоїть під трекером. Коли трекер зникає чи з'являється, колесо не стрибає
+// на нове місце, а доїжджає туди: запам'ятовуємо, де воно було, і ведемо звідти.
+const wheelTop = () => (el.wheel.hidden ? null : el.wheel.offsetTop);
+let wheelGlide = null;
+function glideWheel(from) {
+  if (from == null || el.wheel.hidden) return;
+  const shift = from - el.wheel.offsetTop;
+  if (Math.abs(shift) < 1) return;
+  if (wheelGlide) wheelGlide.cancel();
+  wheelGlide = el.wheel.animate(
+    [{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }],
+    { duration: 650, easing: 'cubic-bezier(.16, 1, .3, 1)' },
+  );
+}
+
 function paintTracker() {
   const visible = !!S.main_widget_visible || LAYOUT_PREVIEW;
   const was = !!el.tracker._on;
+  const wheelWas = wheelTop();
   setVisible(el.tracker, visible, 450);
+  if (visible && !was) glideWheel(wheelWas);
+  if (!visible && was) {
+    // Ховаємо самі, в ту ж мить запускаючи переїзд, — щоб не було кадру зі стрибком.
+    clearTimeout(el.tracker._hideTimer);
+    el.tracker._hideTimer = setTimeout(() => {
+      const top = wheelTop();
+      el.tracker.hidden = true;
+      glideWheel(top);
+    }, 300);
+  }
   if (!visible) return;                 // зникає з тим, що на ньому було
   if (trackerSwap) return;              // намалюється, коли доїде зміна режиму
 
@@ -313,7 +339,8 @@ function fitNames(scopes) {
     scopes.forEach((scope) => scope.querySelectorAll('.name').forEach((name) => {
       const span = name.firstElementChild;
       if (!span) return;
-      const over = span.offsetWidth - name.clientWidth;
+      // clientWidth рахує і лівий запас назви (padding) — його віднімаємо
+      const over = span.offsetWidth - (name.clientWidth - parseFloat(getComputedStyle(name).paddingLeft));
       if (over > 2) {
         name.style.setProperty('--pan', -(over + 14) + 'px');
         name.style.setProperty('--pan-dur', Math.max(7, over / 16 + 5) + 's');
@@ -510,6 +537,10 @@ const MONTH_IN = ['январе', 'феврале', 'марте', 'апреле'
 const barNodes = new Map();
 let barHide = null;
 
+const finTrio = document.createElement('div');
+finTrio.className = 'fin-trio';
+el.finance.appendChild(finTrio);
+
 function paintBar() {
   let fin = S.finance || {};
   const filled = (key) => fin[key] != null && fin[key] !== '';
@@ -534,9 +565,14 @@ function paintBar() {
       node.className = 'fin';
       node.dataset.k = b.key;
       node.innerHTML = `<i class="fin-i">${b.icon}</i><span class="fin-t"><span class="fin-k">${b.label}</span><b class="fin-v"></b></span>`;
+      // Фінанси стоять у своїй групі фіксованої ширини, «разыграно» — одразу за нею,
+      // тож воно не їздить, коли суми з'являються, зникають чи довшають.
       // Порядок завжди один, хоч би в якій черзі їх вписали в модерці.
-      const after = BAR.slice(BAR.indexOf(b) + 1).map((x) => barNodes.get(x.key)).find(Boolean);
-      el.finance.insertBefore(node, after || null);
+      if (b.key === 'stats') el.finance.appendChild(node);
+      else {
+        const after = BAR.slice(BAR.indexOf(b) + 1).filter((x) => x.key !== 'stats').map((x) => barNodes.get(x.key)).find(Boolean);
+        finTrio.insertBefore(node, after || null);
+      }
       barNodes.set(b.key, node);
     }
     if (b.key === 'stats') { paintStats(node, st, fresh); return; }
