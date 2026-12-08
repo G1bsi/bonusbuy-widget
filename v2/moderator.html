@@ -91,7 +91,7 @@
             <h2>Добавить слот</h2>
             <form id="add-form">
               <div class="add">
-                <button type="button" class="drop" id="add-drop" title="Иконка слота: нажми или вставь картинку (Ctrl+V)">+</button>
+                <button type="button" class="drop" id="add-drop" title="Иконка слота: нажми — появятся ссылка и выбор файла; или вставь картинку (Ctrl+V)" aria-expanded="false" aria-controls="add-more">+</button>
                 <div class="add-fields">
                   <input type="text" id="add-name" list="slot-names" placeholder="Название слота" autocomplete="off">
                   <div class="line">
@@ -100,11 +100,15 @@
                   </div>
                 </div>
               </div>
-              <input type="url" id="add-url" placeholder="Ссылка на иконку (необязательно)">
+              <!-- Ссылка и выбор файла спрятаны, пока не нажмёшь на квадрат иконки -->
+              <div class="line add-more" id="add-more" hidden>
+                <input type="url" id="add-url" placeholder="Ссылка на иконку">
+                <button type="button" class="btn fit" id="add-pick">Выбрать файл</button>
+              </div>
               <input type="file" id="add-file" accept="image/*" hidden>
               <button class="btn primary wide">Добавить в очередь</button>
             </form>
-            <p class="hint">Иконка подставится сама, если слот уже есть в базе. Новую — нажми на квадрат или вставь из буфера (Ctrl+V).</p>
+            <p class="hint">Иконка подставится сама, если слот уже есть в базе. Новую — нажми на квадрат (ссылка или файл), перетащи на него картинку или вставь из буфера (Ctrl+V).</p>
           </article>
 
           <article class="card span">

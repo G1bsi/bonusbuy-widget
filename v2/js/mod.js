@@ -217,7 +217,9 @@ function removedIndex(active, removed, lengthBefore) {
 const moveItem = (list, from, to) => { const copy = [...list]; copy.splice(to, 0, copy.splice(from, 1)[0]); return copy; };
 
 // Поле з іконкою: клік — вибір файлу, Ctrl+V, перетягування або посилання.
-function iconPicker({ drop, file, url, name }) {
+// more/pick — необов'язковий схований рядок із посиланням і кнопкою файла:
+// з ним клік по квадрату розкриває рядок, без нього одразу відкриває вибір файла.
+function iconPicker({ drop, file, url, name, more = null, pick = null }) {
   let picked = '';
   const paint = (src) => { drop.innerHTML = src ? `<img src="${esc(src)}" alt="">` : '+'; };
   const showExisting = () => { if (!picked) paint(findIcon(name.value)); };
@@ -226,9 +228,17 @@ function iconPicker({ drop, file, url, name }) {
       picked = await shrink(await readFile(f), IMAGE_LIMITS.iconMaxSide);
       url.value = '';
       paint(picked);
+      showMore(false);
     } catch (e) { toast(e.message, 'err'); }
   };
-  drop.addEventListener('click', () => file.click());
+  const showMore = (on) => {
+    if (!more) return;
+    more.hidden = !on;
+    drop.setAttribute('aria-expanded', String(on));
+    if (on) url.focus();
+  };
+  drop.addEventListener('click', () => { if (more) showMore(more.hidden); else file.click(); });
+  pick?.addEventListener('click', () => file.click());
   file.addEventListener('change', () => { if (file.files[0]) setFile(file.files[0]); file.value = ''; });
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
@@ -244,7 +254,7 @@ function iconPicker({ drop, file, url, name }) {
     get: () => picked,
     setFile,
     refresh: showExisting,
-    clear() { picked = ''; url.value = ''; paint(''); },
+    clear() { picked = ''; url.value = ''; paint(''); showMore(false); },
   };
 }
 
@@ -296,7 +306,10 @@ function initSolo() {
   $('#add-cur').innerHTML = CURRENCIES.map((c) => `<button type="button" data-v="${c}">${c}</button>`).join('');
   const setAddCurrency = segment($('#add-cur'), (v) => { addCurrency = v; setAddCurrency(v); });
   setAddCurrency(addCurrency);
-  addPicker = iconPicker({ drop: $('#add-drop'), file: $('#add-file'), url: $('#add-url'), name: $('#add-name') });
+  addPicker = iconPicker({
+    drop: $('#add-drop'), file: $('#add-file'), url: $('#add-url'), name: $('#add-name'),
+    more: $('#add-more'), pick: $('#add-pick'),
+  });
 
   $('#add-form').addEventListener('submit', async (e) => {
     e.preventDefault();

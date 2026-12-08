@@ -188,6 +188,7 @@ main { padding: 20px; }
 .add { display: flex; gap: 12px; align-items: stretch; margin-bottom: 10px; }
 .add-fields { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .add-fields .line { margin-top: 0; }
+.add-more { margin: 0 0 10px; align-items: center; }
 .add-fields .seg { flex: none; }
 .add-fields .seg button { padding: 0 10px; }
 

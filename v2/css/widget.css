@@ -143,7 +143,7 @@ body {
    выходит квадратом во всю высоту, а хвост справа плавно растворяется в цвет
    строки — обычной, активной, выигравшей. Нет картинки — первые буквы названия. */
 .ico {
-  position: relative; flex: none; align-self: stretch; width: 114px; margin: 0 -22px 0 -17px; overflow: hidden;
+  position: relative; flex: none; align-self: stretch; width: 114px; margin: 0 -8px 0 -17px; overflow: hidden;
   border-radius: 20px 0 0 20px; display: grid; place-items: center; padding-right: 30px; box-sizing: border-box;
   font: 700 30px/1 var(--display); letter-spacing: .03em; text-transform: uppercase; color: rgba(245, 197, 24, .45);
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 73%, rgba(0, 0, 0, .8) 79%, rgba(0, 0, 0, .52) 85%, rgba(0, 0, 0, .26) 91%, rgba(0, 0, 0, .08) 96%, transparent 100%);
