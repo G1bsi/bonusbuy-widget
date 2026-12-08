@@ -1,69 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>Bonusbuy — виджет</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/widget.css">
+<meta charset="utf-8">
+<title>Bonusbuy</title>
+<!-- Версия из этой папки стала основной и переехала в корень сайта.
+     Старые ссылки (источник в OBS, закладки) открывают её там же — с теми же параметрами. -->
+<script>location.replace('../widget.html' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=../widget.html"></noscript>
+<style>html, body { margin: 0; background: transparent; }</style>
 </head>
-<body>
-
-  <!-- Колонка трекера: сам трекер, під ним панель колеса. Позицію й масштаб
-       задаёт модерка (вкладка «Позиции»). -->
-  <div id="tracker-wrap">
-
-    <section id="tracker" class="tracker" hidden>
-      <div class="t-stats" id="t-stats"></div>
-      <div class="t-players" id="t-players" hidden></div>
-      <div class="t-view" id="t-view" hidden>
-        <div class="t-list" id="t-list"></div>
-      </div>
-    </section>
-
-    <section id="wheel" class="wheel" hidden>
-      <div class="w-body" id="w-body">
-        <div class="w-row">
-          <div class="w-a">
-            <div class="w-a-in">
-              <svg class="w-ico" id="w-ico" viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><circle cx="22" cy="22" r="18"/><path d="M22 4v36M4 22h36M9.3 9.3l25.4 25.4M34.7 9.3 9.3 34.7"/></g><circle cx="22" cy="22" r="5.5" fill="currentColor"/></svg>
-              <div>
-                <div class="w-title" id="w-title">КОЛЕСО</div>
-                <div class="w-status" id="w-status"></div>
-              </div>
-            </div>
-          </div>
-          <div class="w-b">
-            <div class="w-on" id="w-on">
-              <div class="w-k"><span id="w-sum-k">СУММА КОЛЕСА</span><span class="w-partner" id="w-partner"></span></div>
-              <div class="w-sum" id="w-sum-v">—</div>
-            </div>
-            <div class="w-offt" id="w-offt">НЕ АКТИВНО</div>
-          </div>
-          <div class="w-c">
-            <div class="w-c-in"><small>ДО КОНЦА</small><span class="w-timer" id="w-timer"></span></div>
-          </div>
-        </div>
-        <div class="w-bar"><i id="w-fill"></i></div>
-        <div class="w-sub" id="w-sub">
-          <span id="w-dep-box">ДЕПОЗИТ ОТ <b id="w-dep">—</b></span>
-          <span id="w-win-box">ПОБЕДИТЕЛЕЙ <b id="w-win">—</b></span>
-          <em id="w-foot">ССЫЛКА В ЗАКРЕПЕ →</em>
-        </div>
-      </div>
-    </section>
-
-    <div class="w-under" id="w-under" hidden>
-      <div class="w-dots" id="w-dots"></div>
-    </div>
-
-  </div>
-
-  <div id="finance" class="finance" hidden></div>
-
-  <div id="layers"></div>
-
-  <script type="module" src="js/widget.js"></script>
-</body>
+<body></body>
 </html>
