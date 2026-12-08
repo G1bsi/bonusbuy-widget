@@ -124,16 +124,11 @@ body {
 .row[data-enter] { animation: rowIn .45s cubic-bezier(.16, 1, .3, 1); }
 @keyframes rowIn { from { opacity: 0; transform: translateY(16px); } }
 
-/* текущий слот: жёлтая полоса слева и подсветка, которая медленно «дышит» */
+/* текущий слот: жёлтая рамка и подсветка */
 .row.is-active {
   outline-color: rgba(245, 197, 24, .6);
   background: linear-gradient(90deg, rgba(245, 197, 24, .16), rgba(245, 197, 24, .02) 62%), var(--tile);
 }
-.row.is-active::after {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--accent);
-  animation: breathe 1.8s ease-in-out infinite;
-}
-@keyframes breathe { 50% { opacity: .35; } }
 .row.is-crown {
   overflow: visible; outline-color: rgba(245, 197, 24, .65);
   background: linear-gradient(90deg, rgba(245, 197, 24, .16), rgba(245, 197, 24, .04)), var(--tile);
@@ -158,32 +153,33 @@ body {
 .ico img { position: absolute; left: -4%; top: 0; width: 108%; height: 100%; object-fit: cover; object-position: center top; }
 .row > .info, .row > .mult, .side > .info { position: relative; z-index: 1; }
 
-/* Текущий слот: картинка растянута на половину строки и лежит под текстом.
-   Берём только её верх — внизу обложки обычно название игры, оно спорило бы
-   с текстом строки. Картинка при этом заметно увеличена. */
-.row.is-active > .ico { overflow: visible; border-radius: 0; -webkit-mask-image: none; mask-image: none; }
+/* Текущий слот — в фокусе. Картинка становится фоном левой половины строки:
+   берём только её верх (внизу обложки обычно название игры, оно спорило бы с
+   текстом) и слегка приглушаем. Текст крупнее и начинается от самого левого
+   края, поверх картинки. */
+.row.is-active > .ico {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 250px; margin: 0; padding: 0; color: transparent;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .78) 0, rgba(0, 0, 0, .66) 28%, rgba(0, 0, 0, .44) 52%, rgba(0, 0, 0, .22) 74%, rgba(0, 0, 0, .07) 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, .78) 0, rgba(0, 0, 0, .66) 28%, rgba(0, 0, 0, .44) 52%, rgba(0, 0, 0, .22) 74%, rgba(0, 0, 0, .07) 90%, transparent 100%);
+}
 .row.is-active > .ico img {
-  left: 0; width: 240px; object-fit: cover; object-position: center 18%;
-  -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, .9) 22%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, .34) 64%, rgba(0, 0, 0, .12) 84%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, .9) 22%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, .34) 64%, rgba(0, 0, 0, .12) 84%, transparent 100%);
+  left: 0; width: 100%; object-position: center 18%;
   animation: banner .6s cubic-bezier(.16, 1, .3, 1);
 }
 @keyframes banner { from { opacity: 0; transform: scale(1.08); } }
+.row.is-active > .info { padding-left: 3px; }
+.row.is-active > .info .name { font-size: 27px; }
+.row.is-active > .info .amt { font-size: 22px; }
 .row.is-active > .info .name, .row.is-active > .info .amt {
   text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, .9);
 }
 
 .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-/* запас слева: едущее название гаснет на нём, а не рубится о картинку */
-.name { font: 800 23px/1.15 var(--body); white-space: nowrap; overflow: hidden; margin-left: -12px; padding-left: 12px; }
+/* Длинное название не едет и не прячется под картинку: скрипт уменьшает ему
+   шрифт, пока оно не влезет. Совсем длинное гаснет у правого края. */
+.name { font: 800 23px/1.15 var(--body); white-space: nowrap; overflow: hidden; }
 .name span { display: inline-block; }
-/* Длинное название не обрезаем, а катаем туда-обратно */
-.name.scroll {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 90%, transparent);
-}
-.name.scroll span { animation: pan var(--pan-dur, 8s) ease-in-out infinite; }
-@keyframes pan { 0%, 20% { transform: translateX(0); } 50%, 70% { transform: translateX(var(--pan, 0)); } 100% { transform: translateX(0); } }
+.name.cut { -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
 
 .amt {
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
@@ -198,6 +194,18 @@ body {
   padding: 10px 12px 11px; border-radius: 12px;
   font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums;
   background: rgba(239, 233, 220, .05); color: var(--mute);
+}
+/* Текущий слот с длинным названием (класс ставит скрипт): названию — вся ширина
+   строки, а множитель спускается на вторую строчку, рядом с суммами.
+   Картинка здесь уже фон и в сетке не участвует. */
+.row.wide {
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto auto 1fr; gap: 0 16px;
+}
+.row.wide > .info { display: contents; }
+.row.wide .name { grid-column: 1 / 3; grid-row: 2; min-width: 0; margin: 0 0 6px 3px; position: relative; z-index: 1; }
+.row.wide .amt { grid-column: 1; grid-row: 3; align-self: center; margin-left: 3px; position: relative; z-index: 1; }
+.row.wide > .mult {
+  grid-column: 2; grid-row: 3; align-self: center; min-width: 76px; padding: 6px 10px 7px; border-radius: 10px; font-size: 19px;
 }
 .mult[data-tone="win"] { background: rgba(74, 222, 128, .16); color: var(--win); box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, .28); }
 .mult[data-tone="loss"] { background: rgba(248, 113, 113, .16); color: var(--loss); box-shadow: inset 0 0 0 1.5px rgba(248, 113, 113, .28); }
@@ -232,7 +240,6 @@ body {
 @keyframes crown { from { opacity: 0; transform: translateY(-14px) scale(.3); } }
 
 .row.b { padding: 0 8px; gap: 0; }
-.row.b.is-active::after { display: none; }
 .side {
   flex: 1; min-width: 0; height: 70px; box-sizing: border-box;
   display: flex; align-items: center; gap: 10px; padding: 0 11px;

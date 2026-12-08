@@ -298,14 +298,16 @@ function paintRows({ rows, focus, mode }, refit) {
       }
       list.appendChild(row);
     }
-    if (row._cls !== item.cls) { row.className = item.cls; row._cls = item.cls; }
+    // Рядок став поточним чи перестав ним бути — назві теж треба перевірити місце.
+    const restyled = row._cls !== item.cls;
+    if (restyled) { row.className = item.cls; row._cls = item.cls; }
     if (row._html !== item.html) {
       const gotResult = row._mark !== undefined && row._mark !== item.mark;
       row.innerHTML = item.html;
       row._html = item.html;
       changed.push(row);
       if (gotResult && !firstPaint) popMultipliers(row);
-    }
+    } else if (restyled) changed.push(row);
     row._mark = item.mark;
   });
 
@@ -332,22 +334,33 @@ function popMultipliers(row) {
   ));
 }
 
-// Назва не влазить — вмикаємо їй прокрутку туди-назад на потрібну відстань.
+// Назва не влазить. У поточному слоті їй спершу віддаємо всю ширину рядка (клас wide:
+// ікс з'їжджає на другий рядок, до сум). Якщо місця однаково мало — зменшуємо шрифт,
+// доки не влізе (але не дрібніше за 72 % і не менше 11 px), а зовсім довгій гасимо
+// правий край. Нікуди не їде, тож початок назви не ховається під картинку слота.
 function fitNames(scopes) {
   if (!scopes.length) return;
   requestAnimationFrame(() => {
     scopes.forEach((scope) => scope.querySelectorAll('.name').forEach((name) => {
       const span = name.firstElementChild;
       if (!span) return;
-      // clientWidth рахує і лівий запас назви (padding) — його віднімаємо
-      const over = span.offsetWidth - (name.clientWidth - parseFloat(getComputedStyle(name).paddingLeft));
-      if (over > 2) {
-        name.style.setProperty('--pan', -(over + 14) + 'px');
-        name.style.setProperty('--pan-dur', Math.max(7, over / 16 + 5) + 's');
-        name.classList.add('scroll');
-      } else {
-        name.classList.remove('scroll');
+      const row = name.closest('.row');
+      const solo = row && !row.classList.contains('b');
+      span.style.fontSize = '';
+      name.classList.remove('cut');
+      if (solo) row.classList.remove('wide');
+      let room = name.clientWidth;
+      const width = span.offsetWidth;
+      if (width - room <= 1) return;
+      if (solo && row.classList.contains('is-active')) {
+        row.classList.add('wide');
+        room = name.clientWidth;
+        if (width - room <= 1) return;
       }
+      const base = parseFloat(getComputedStyle(span).fontSize);
+      const k = Math.max(0.72, 11 / base, room / width);
+      span.style.fontSize = (base * k).toFixed(2) + 'px';
+      if (span.offsetWidth - room > 1) name.classList.add('cut');
     }));
   });
 }
