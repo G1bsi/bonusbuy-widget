@@ -154,8 +154,24 @@ body {
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 73%, rgba(0, 0, 0, .8) 79%, rgba(0, 0, 0, .52) 85%, rgba(0, 0, 0, .26) 91%, rgba(0, 0, 0, .08) 96%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 0, #000 73%, rgba(0, 0, 0, .8) 79%, rgba(0, 0, 0, .52) 85%, rgba(0, 0, 0, .26) 91%, rgba(0, 0, 0, .08) 96%, transparent 100%);
 }
-.ico img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+/* обложки слотов обычно вертикальные, с названием игры внизу — показываем верх, где сам персонаж */
+.ico img { position: absolute; left: -4%; top: 0; width: 108%; height: 100%; object-fit: cover; object-position: center top; }
 .row > .info, .row > .mult, .side > .info { position: relative; z-index: 1; }
+
+/* Текущий слот: картинка растянута на половину строки и лежит под текстом.
+   Берём только её верх — внизу обложки обычно название игры, оно спорило бы
+   с текстом строки. Картинка при этом заметно увеличена. */
+.row.is-active > .ico { overflow: visible; border-radius: 0; -webkit-mask-image: none; mask-image: none; }
+.row.is-active > .ico img {
+  left: 0; width: 240px; object-fit: cover; object-position: center 18%;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, .9) 22%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, .34) 64%, rgba(0, 0, 0, .12) 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, .9) 22%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, .34) 64%, rgba(0, 0, 0, .12) 84%, transparent 100%);
+  animation: banner .6s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes banner { from { opacity: 0; transform: scale(1.08); } }
+.row.is-active > .info .name, .row.is-active > .info .amt {
+  text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, .9);
+}
 
 .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 /* запас слева: едущее название гаснет на нём, а не рубится о картинку */
