@@ -89,8 +89,39 @@ async function boot() {
   $('#logout').addEventListener('click', () => db.signOut());
 }
 
+// Згортання карток: клік по заголовку ховає вміст картки. Що згорнуто — пам'ятає
+// цей браузер (у базу не пишемо: у кожного модератора свій екран і свої звички).
+function initFolds() {
+  const KEY = 'bbw-mod-folded';
+  let shut;
+  try { shut = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { shut = new Set(); }
+  document.querySelectorAll('main .card').forEach((card) => {
+    const head = card.querySelector(':scope > h2');
+    if (!head) return;
+    const id = head.firstChild.textContent.trim();     // назва картки без лічильника
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fold';
+    head.appendChild(btn);
+    const paint = () => {
+      const on = shut.has(id);
+      card.classList.toggle('shut', on);
+      btn.setAttribute('aria-expanded', String(!on));
+      btn.title = on ? 'Развернуть' : 'Свернуть';
+      btn.setAttribute('aria-label', `${btn.title}: ${id}`);
+    };
+    head.addEventListener('click', () => {
+      if (shut.has(id)) shut.delete(id); else shut.add(id);
+      try { localStorage.setItem(KEY, JSON.stringify([...shut])); } catch { /* приватний режим */ }
+      paint();
+    });
+    paint();
+  });
+}
+
 function start() {
   const ctx = { db, tabHooks, getTab: () => currentTab };
+  initFolds();
   initTabs();
   initTop();
   initSolo();
@@ -145,6 +176,7 @@ function initTop() {
     const battle = S.global_mode === 'battle';
     setMode(battle ? 'battle' : 'solo');
     $('#solo').hidden = battle;
+    $('#solo-end').hidden = battle;
     $('#battle').hidden = !battle;
     syncCheck($('#tracker-visible'), S.visible);
   });

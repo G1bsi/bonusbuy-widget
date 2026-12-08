@@ -116,17 +116,6 @@
             <div class="queue" id="queue"></div>
             <p class="empty" id="queue-empty">Очередь пуста — добавь первый слот.</p>
           </article>
-
-          <article class="card span">
-            <h2>Сессия</h2>
-            <div class="line">
-              <label class="field grow"><span>Стартовый баланс</span>
-                <input type="number" id="solo-balance" placeholder="Депозит" step="any" min="0" inputmode="decimal"></label>
-              <label class="field"><span>Валюта</span><select id="solo-currency"></select></label>
-            </div>
-            <dl class="totals" id="solo-totals"></dl>
-            <button type="button" class="btn danger wide" id="solo-archive">Закрыть стрим и сохранить в архив</button>
-          </article>
         </div>
 
         <!-- Битва слотов -->
@@ -230,6 +219,20 @@
             <p class="hint">Пустое поле на стриме не показывается.</p>
           </article>
         </aside>
+
+        <!-- Только бонусбай: идёт после колеса и финансов -->
+        <div class="live-end" id="solo-end">
+          <article class="card">
+            <h2>Сессия</h2>
+            <div class="line">
+              <label class="field grow"><span>Стартовый баланс</span>
+                <input type="number" id="solo-balance" placeholder="Депозит" step="any" min="0" inputmode="decimal"></label>
+              <label class="field"><span>Валюта</span><select id="solo-currency"></select></label>
+            </div>
+            <dl class="totals" id="solo-totals"></dl>
+            <button type="button" class="btn danger wide" id="solo-archive">Закрыть стрим и сохранить в архив</button>
+          </article>
+        </div>
 
       </div>
     </section>

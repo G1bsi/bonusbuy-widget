@@ -158,9 +158,26 @@ main { padding: 20px; }
 
 .card { min-width: 0; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
 
-/* Эфир: слева управление трекером, справа колесо и финансы */
+/* Карточку можно свернуть нажатием на заголовок */
+.card > h2 { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.fold {
+  flex: none; align-self: center; margin: -6px -6px -6px auto; width: 28px; height: 28px; padding: 0; cursor: pointer;
+  background: transparent; border: 0; border-radius: 8px; color: var(--dim);
+}
+.fold::before {
+  content: ''; display: block; width: 7px; height: 7px; margin: 0 auto;
+  border-right: 2px solid; border-bottom: 2px solid; transform: translateY(-2px) rotate(45deg); transition: transform .2s;
+}
+.card > h2:hover .fold { color: var(--text); background: var(--field-2); }
+.card.shut { padding-top: 14px; padding-bottom: 14px; }
+.card.shut > h2 { margin-bottom: 0; }
+.card.shut > :not(h2) { display: none !important; }
+.card.shut .fold::before { transform: translateY(1px) rotate(-45deg); }
+
+/* Эфир: управление трекером, затем колесо и финансы, в конце — сессия.
+   На широком экране колесо и финансы уходят в правую колонку. */
 .live { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; max-width: 1500px; margin: 0 auto; }
-.live-main, .live-side { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.live-main, .live-side, .live-end { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) {
   .live-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .live-main .span { grid-column: 1 / -1; }
@@ -168,7 +185,8 @@ main { padding: 20px; }
 }
 @media (min-width: 1280px) {
   .live { grid-template-columns: minmax(0, 1fr) 360px; }
-  .live-side { grid-template-columns: minmax(0, 1fr); position: sticky; top: 76px; }
+  .live-side { grid-template-columns: minmax(0, 1fr); position: sticky; top: 76px; grid-column: 2; grid-row: 1 / span 2; }
+  .live-main, .live-end { grid-column: 1; }
 }
 
 /* ───────── Текущий слот, добавление ───────── */
