@@ -116,16 +116,17 @@ body {
 
 .row {
   position: relative; flex: none; height: 88px; box-sizing: border-box; overflow: hidden;
-  display: flex; align-items: center; gap: 16px; padding: 0 16px;
-  background: var(--tile); border: 1.5px solid transparent; border-radius: 20px;
-  transition: border-color .3s, background .3s;
+  display: flex; align-items: center; gap: 16px; padding: 0 17px;
+  /* рамка — outline: он рисуется поверх картинки слота, щели между ними нет */
+  background: var(--tile); outline: 1.5px solid transparent; outline-offset: -1.5px; border-radius: 20px;
+  transition: outline-color .3s, background .3s;
 }
 .row[data-enter] { animation: rowIn .45s cubic-bezier(.16, 1, .3, 1); }
 @keyframes rowIn { from { opacity: 0; transform: translateY(16px); } }
 
 /* текущий слот: жёлтая полоса слева и подсветка, которая медленно «дышит» */
 .row.is-active {
-  border-color: rgba(245, 197, 24, .6);
+  outline-color: rgba(245, 197, 24, .6);
   background: linear-gradient(90deg, rgba(245, 197, 24, .16), rgba(245, 197, 24, .02) 62%), var(--tile);
 }
 .row.is-active::after {
@@ -134,7 +135,7 @@ body {
 }
 @keyframes breathe { 50% { opacity: .35; } }
 .row.is-crown {
-  overflow: visible; border-color: rgba(245, 197, 24, .65);
+  overflow: visible; outline-color: rgba(245, 197, 24, .65);
   background: linear-gradient(90deg, rgba(245, 197, 24, .16), rgba(245, 197, 24, .04)), var(--tile);
 }
 .row.is-crown::before {
@@ -143,22 +144,23 @@ body {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .7));
 }
 
-/* Картинка слота — фон левой части строки: увеличена и притёрта, к середине
-   растворяется. Название и суммы лежат поверх. Нет картинки — на её месте
-   бледные первые буквы названия. */
+/* Картинка слота — квадрат во всю высоту строки, прижатый к левому краю.
+   Видна целиком (не обрезается). Правая половина плавно растворяется в цвет
+   строки — обычной, активной, выигравшей, — поэтому своего фона у квадрата нет.
+   Нет картинки — первые буквы названия. */
 .ico {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 250px; overflow: hidden; pointer-events: none;
-  border-radius: 18px 0 0 18px; display: flex; align-items: center; padding-left: 14px; box-sizing: border-box;
-  font: 700 70px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: rgba(245, 197, 24, .13);
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .6) 0, rgba(0, 0, 0, .42) 40%, transparent 100%);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, .6) 0, rgba(0, 0, 0, .42) 40%, transparent 100%);
+  position: relative; flex: none; align-self: stretch; width: 88px; margin: 0 -10px 0 -17px; overflow: hidden;
+  border-radius: 20px 0 0 20px; display: grid; place-items: center;
+  font: 700 30px/1 var(--display); letter-spacing: .03em; text-transform: uppercase; color: rgba(245, 197, 24, .45);
+  /* маска доходит до нуля ровно на правом крае картинки — шва не остаётся */
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 30%, rgba(0, 0, 0, .84) 46%, rgba(0, 0, 0, .6) 60%, rgba(0, 0, 0, .36) 73%, rgba(0, 0, 0, .16) 85%, rgba(0, 0, 0, .05) 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 30%, rgba(0, 0, 0, .84) 46%, rgba(0, 0, 0, .6) 60%, rgba(0, 0, 0, .36) 73%, rgba(0, 0, 0, .16) 85%, rgba(0, 0, 0, .05) 94%, transparent 100%);
 }
-.ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.82) saturate(1.1); }
+.ico img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: left center; }
 .row > .info, .row > .mult, .side > .info { position: relative; z-index: 1; }
-.row > .info { padding-left: 4px; }
 
 .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.name { font: 800 23px/1.15 var(--body); white-space: nowrap; overflow: hidden; text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, .9); }
+.name { font: 800 23px/1.15 var(--body); white-space: nowrap; overflow: hidden; }
 .name span { display: inline-block; }
 /* Длинное название не обрезаем, а катаем туда-обратно */
 .name.scroll { -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
@@ -168,7 +170,7 @@ body {
 .amt {
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
   font: 500 19px/1 var(--display); letter-spacing: .02em; color: #c9c3b4;
-  font-variant-numeric: tabular-nums; text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, .9);
+  font-variant-numeric: tabular-nums;
 }
 .amt .arr { color: #8a8475; }
 .amt .won { color: var(--win); }
@@ -215,18 +217,15 @@ body {
 .row.b.is-active::after { display: none; }
 .side {
   flex: 1; min-width: 0; height: 70px; box-sizing: border-box;
-  display: flex; align-items: center; gap: 10px; padding: 0 10px;
-  border: 1.5px solid transparent; border-radius: 14px; transition: border-color .3s, background .3s;
+  display: flex; align-items: center; gap: 10px; padding: 0 11px;
+  outline: 1.5px solid transparent; outline-offset: -1.5px; border-radius: 14px; transition: outline-color .3s, background .3s;
 }
-.side.is-winner { background: rgba(74, 222, 128, .10); border-color: rgba(74, 222, 128, .38); }
-.side.is-best { background: rgba(245, 197, 24, .13); border-color: rgba(245, 197, 24, .55); }
+.side.is-winner { background: rgba(74, 222, 128, .10); outline-color: rgba(74, 222, 128, .38); }
+.side.is-best { background: rgba(245, 197, 24, .13); outline-color: rgba(245, 197, 24, .55); }
 .side.is-best .name { color: var(--accent); }
 .side { position: relative; overflow: hidden; }
-.side .ico {
-  width: 150px; border-radius: 12px 0 0 12px; padding-left: 8px; font-size: 52px;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .5) 0, rgba(0, 0, 0, .3) 45%, transparent 100%);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, .5) 0, rgba(0, 0, 0, .3) 45%, transparent 100%);
-}
+/* в битве места мало: квадрат уже, переход в цвет рамки тот же */
+.side .ico { width: 70px; margin: 0 -10px 0 -11px; border-radius: 14px 0 0 14px; font-size: 20px; }
 .side .info { gap: 6px; }
 .side .top { display: flex; align-items: center; gap: 6px; }
 .side .name { flex: 1; min-width: 0; font-size: 15px; }
