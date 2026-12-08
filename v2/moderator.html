@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Bonusbuy — модерка</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/mod.css">
+</head>
+<body>
+
+<!-- ═════════ Вход ═════════ -->
+<div class="login" id="login" hidden>
+  <form class="login-card" id="login-form">
+    <div class="brand">BONUSBUY <span>модерка</span></div>
+    <label class="field">
+      <span>Пароль модератора</span>
+      <input type="password" id="login-pass" autocomplete="current-password" required>
+    </label>
+    <button class="btn primary wide" id="login-btn">Войти</button>
+    <p class="login-err" id="login-err" hidden></p>
+  </form>
+</div>
+
+<div class="boot" id="boot">Загрузка…</div>
+
+<!-- ═════════ Панель ═════════ -->
+<div class="app" id="app" hidden>
+
+  <header class="top">
+    <div class="brand">BONUSBUY <span>модерка</span><b class="badge" id="demo-badge" hidden>тест</b></div>
+    <div class="seg accent" id="global-mode" title="Что показывает трекер на стриме">
+      <button type="button" data-v="solo">Бонусбай</button>
+      <button type="button" data-v="battle">Битва слотов</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="tracker-visible"><i></i><span>Трекер на стриме</span></label>
+    <div class="top-right">
+      <span class="conn" id="conn" title="Связь с базой"></span>
+      <button type="button" class="btn ghost" id="logout">Выйти</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="live" class="on">Эфир</button>
+    <button type="button" data-tab="stats">Розыгрыши</button>
+    <button type="button" data-tab="layers">Слои</button>
+    <button type="button" data-tab="layout">Позиции</button>
+    <button type="button" data-tab="icons">Иконки</button>
+    <button type="button" data-tab="archive">Архив</button>
+  </nav>
+
+  <main>
+
+    <!-- ───────── Эфир ───────── -->
+    <section class="panel on" data-panel="live">
+      <div class="live">
+
+        <!-- Бонусбай -->
+        <div class="live-main" id="solo">
+          <article class="card">
+            <h2>Текущий слот <span class="muted" id="cur-pos"></span></h2>
+            <div class="cur">
+              <div class="ico lg" id="cur-ico">?</div>
+              <div class="cur-text">
+                <div class="cur-name" id="cur-name">Очередь пуста</div>
+                <div class="muted" id="cur-buy"></div>
+              </div>
+            </div>
+            <form class="line" id="cur-form">
+              <input type="number" id="cur-win" placeholder="Выигрыш" step="any" min="0" inputmode="decimal">
+              <button class="btn win">Сохранить выигрыш</button>
+            </form>
+            <div class="line">
+              <button type="button" class="btn" id="cur-prev">← Предыдущий</button>
+              <button type="button" class="btn" id="cur-next">Следующий →</button>
+            </div>
+            <div class="field">
+              <span>Режим на стриме</span>
+              <div class="seg" id="solo-mode">
+                <button type="button" data-v="hunt" title="Собираем бонуски: фокус на последней добавленной">Сбор</button>
+                <button type="button" data-v="bonusbuy" title="Открываем по очереди: фокус на текущем слоте">Игра</button>
+                <button type="button" data-v="finish" title="Итоги: корона у лучшего икса, список по кругу">Итог</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>Добавить слот</h2>
+            <form id="add-form">
+              <div class="add">
+                <button type="button" class="drop" id="add-drop" title="Иконка слота: нажми или вставь картинку (Ctrl+V)">+</button>
+                <div class="add-fields">
+                  <input type="text" id="add-name" list="slot-names" placeholder="Название слота" autocomplete="off">
+                  <div class="line">
+                    <input type="number" id="add-buy" placeholder="Сумма покупки" step="any" min="0" inputmode="decimal">
+                    <div class="seg" id="add-cur"></div>
+                  </div>
+                </div>
+              </div>
+              <input type="url" id="add-url" placeholder="Ссылка на иконку (необязательно)">
+              <input type="file" id="add-file" accept="image/*" hidden>
+              <button class="btn primary wide">Добавить в очередь</button>
+            </form>
+            <p class="hint">Иконка подставится сама, если слот уже есть в базе. Новую — нажми на квадрат или вставь из буфера (Ctrl+V).</p>
+          </article>
+
+          <article class="card span">
+            <h2>Очередь <span class="muted" id="queue-count"></span></h2>
+            <div class="queue" id="queue"></div>
+            <p class="empty" id="queue-empty">Очередь пуста — добавь первый слот.</p>
+          </article>
+
+          <article class="card span">
+            <h2>Сессия</h2>
+            <div class="line">
+              <label class="field grow"><span>Стартовый баланс</span>
+                <input type="number" id="solo-balance" placeholder="Депозит" step="any" min="0" inputmode="decimal"></label>
+              <label class="field"><span>Валюта</span><select id="solo-currency"></select></label>
+            </div>
+            <dl class="totals" id="solo-totals"></dl>
+            <button type="button" class="btn danger wide" id="solo-archive">Закрыть стрим и сохранить в архив</button>
+          </article>
+        </div>
+
+        <!-- Битва слотов -->
+        <div class="live-main" id="battle" hidden>
+          <article class="card">
+            <h2>Текущий раунд <span class="muted" id="b-pos"></span></h2>
+            <form id="b-win-form">
+              <div class="pgrid" id="b-win-grid"></div>
+              <button class="btn win wide">Сохранить результаты раунда</button>
+            </form>
+            <div class="line">
+              <button type="button" class="btn" id="b-prev">← Назад</button>
+              <button type="button" class="btn" id="b-next">Вперёд →</button>
+            </div>
+            <div class="field">
+              <span>Режим на стриме</span>
+              <div class="seg" id="battle-mode">
+                <button type="button" data-v="hunt">Сбор</button>
+                <button type="button" data-v="bonusbuy">Игра</button>
+                <button type="button" data-v="finish">Итог</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>Добавить раунд</h2>
+            <form id="b-add-form">
+              <div class="pgrid" id="b-add-grid"></div>
+              <button class="btn primary wide">Добавить раунд в очередь</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <h2>Игроки и банк</h2>
+            <div class="pgrid" id="b-players"></div>
+            <div class="line">
+              <button type="button" class="btn" id="b-player-add">+ Игрок</button>
+              <button type="button" class="btn" id="b-player-del">− Игрок</button>
+            </div>
+            <div class="line">
+              <label class="field grow"><span>Общий банк битвы</span>
+                <input type="number" id="b-balance" placeholder="Депозит" step="any" min="0" inputmode="decimal"></label>
+              <label class="field"><span>Валюта</span><select id="b-currency"></select></label>
+            </div>
+            <label class="switch block"><input type="checkbox" id="b-bonus"><i></i>
+              <span>Бонус за лучший X <small>+1 очко тому, у кого лучший икс за всю битву</small></span></label>
+          </article>
+
+          <article class="card">
+            <h2>Итоги битвы</h2>
+            <dl class="totals" id="b-totals"></dl>
+            <button type="button" class="btn danger wide" id="b-reset">Сбросить битву</button>
+          </article>
+
+          <article class="card span">
+            <h2>Очередь раундов <span class="muted" id="b-count"></span></h2>
+            <div class="queue" id="b-queue"></div>
+            <p class="empty" id="b-empty">Раундов пока нет.</p>
+          </article>
+        </div>
+
+        <!-- Общее для обоих режимов -->
+        <aside class="live-side">
+          <article class="card">
+            <h2>Колесо</h2>
+            <label class="switch block"><input type="checkbox" id="w-enabled"><i></i>
+              <span>Показывать панель на стриме</span></label>
+            <label class="switch block"><input type="checkbox" id="w-active"><i></i>
+              <span>Колесо активно <small id="w-left"></small></span></label>
+            <div class="field">
+              <span>Тип</span>
+              <div class="seg" id="w-mode">
+                <button type="button" data-v="lootrun">Lootrun</button>
+                <button type="button" data-v="dragon">Dragon · с таймером</button>
+              </div>
+            </div>
+            <label class="field"><span>Сумма розыгрыша, $</span>
+              <input type="number" id="w-amount" placeholder="Например: 100" step="any" min="0" inputmode="decimal"></label>
+            <div class="line">
+              <label class="field grow"><span>Победителей</span>
+                <input type="number" id="w-winners" placeholder="5" min="0" inputmode="numeric"></label>
+              <label class="field grow"><span>Мин. депозит, $</span>
+                <input type="number" id="w-dep" placeholder="10" step="any" min="0" inputmode="decimal"></label>
+            </div>
+            <div class="line" id="w-timer-row" hidden>
+              <label class="field grow"><span>Таймер: минуты</span>
+                <input type="number" id="w-min" placeholder="0" min="0" inputmode="numeric"></label>
+              <label class="field grow"><span>секунды</span>
+                <input type="number" id="w-sec" placeholder="0" min="0" max="59" inputmode="numeric"></label>
+            </div>
+            <p class="hint" id="w-hint"></p>
+          </article>
+
+          <article class="card">
+            <h2>Финансы на стриме</h2>
+            <div class="fin3">
+              <label class="field"><span class="c-dep">Депозит</span><input type="text" id="fin-deposit" placeholder="400к ₽"></label>
+              <label class="field"><span class="c-dodep">Додеп</span><input type="text" id="fin-dodeposit" placeholder="50к ₽"></label>
+              <label class="field"><span class="c-wd">Вывод</span><input type="text" id="fin-withdraw" placeholder="120к ₽"></label>
+            </div>
+            <p class="hint">Пустое поле на стриме не показывается.</p>
+          </article>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- ───────── Розыгрыши ───────── -->
+    <section class="panel" data-panel="stats">
+      <div class="narrow">
+        <article class="card">
+          <h2>Разыграно в этом месяце</h2>
+          <div class="big" id="st-cur">0</div>
+          <form class="line" id="st-add-form">
+            <input type="number" id="st-add" placeholder="Сумма, напр. 5000" step="any" inputmode="decimal">
+            <input type="text" id="st-note" class="grow" placeholder="Примечание (необязательно)">
+            <button class="btn primary">+ Добавить</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>Исправить вручную</h2>
+          <div class="line">
+            <label class="field grow"><span>Этот месяц</span>
+              <span class="line tight"><input type="number" id="st-set-cur" step="any" inputmode="decimal">
+              <button type="button" class="btn" id="st-set-cur-btn">Задать</button></span></label>
+            <label class="field grow"><span>Прошлый месяц: <b id="st-prev">0</b></span>
+              <span class="line tight"><input type="number" id="st-set-prev" step="any" inputmode="decimal">
+              <button type="button" class="btn" id="st-set-prev-btn">Задать</button></span></label>
+          </div>
+          <button type="button" class="btn danger wide" id="st-reset">Новый месяц: перенести сумму в «прошлый» и обнулить</button>
+        </article>
+
+        <article class="card">
+          <h2>Последние добавления</h2>
+          <div class="log" id="st-log"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ───────── Слои ───────── -->
+    <section class="panel" data-panel="layers">
+      <div class="editor">
+        <div class="editor-main">
+          <div class="toolbar" id="ly-toolbar">
+            <span class="muted" id="ly-sel">Ничего не выбрано</span>
+            <button type="button" class="btn sm" data-act="toggle">Показать / скрыть</button>
+            <button type="button" class="btn sm" data-act="group">Сгруппировать</button>
+            <button type="button" class="btn sm" data-act="ungroup">Разгруппировать</button>
+            <button type="button" class="btn sm" data-act="dup" title="Ctrl+Shift+D">Дублировать</button>
+            <button type="button" class="btn sm danger" data-act="del" title="Delete">Удалить</button>
+          </div>
+          <!-- Серое поле вокруг кадра — «за кулисами»: слой можно держать там -->
+          <div class="stage-pad" id="ly-pad">
+            <div class="stage" id="ly-stage"><div class="stage-items" id="ly-items"></div></div>
+          </div>
+          <p class="hint">Тащи слой мышью, уголки меняют размер (перетяни через центр — отзеркалит). Shift — выбрать несколько, рамкой по пустому месту — тоже. Стрелки двигают выбранное.</p>
+        </div>
+        <aside class="editor-side">
+          <article class="card">
+            <h2>Добавить слой</h2>
+            <button type="button" class="drop wide" id="ly-drop">Вставь картинку (Ctrl+V) или нажми, чтобы выбрать файл</button>
+            <input type="file" id="ly-file" accept="image/*" hidden>
+            <form class="line" id="ly-url-form">
+              <input type="text" id="ly-url" class="grow" placeholder="Ссылка на картинку или видео">
+              <button class="btn">Добавить</button>
+            </form>
+            <form class="line" id="ly-text-form">
+              <input type="text" id="ly-text" class="grow" placeholder="Текст на стрим">
+              <button class="btn">Текст</button>
+            </form>
+          </article>
+          <article class="card">
+            <h2>Слои <span class="muted" id="ly-count"></span></h2>
+            <div class="layers" id="ly-list"></div>
+            <p class="empty" id="ly-empty">Слоёв пока нет.</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ───────── Позиции ───────── -->
+    <section class="panel" data-panel="layout">
+      <div class="editor">
+        <div class="editor-main">
+          <div class="stage" id="lo-stage"><div class="stage-items" id="lo-items"></div></div>
+          <p class="hint">Это настоящий виджет в масштабе сцены 1920×1080. Тащи блок, уголок меняет размер, стрелки двигают на 1 px (с Shift — на 10). На стрим изменения уйдут после «Сохранить».</p>
+        </div>
+        <aside class="editor-side">
+          <article class="card">
+            <h2>Блоки</h2>
+            <div id="lo-fields"></div>
+            <div class="line">
+              <button type="button" class="btn primary grow" id="lo-save">Сохранить</button>
+              <button type="button" class="btn" id="lo-revert">Отменить</button>
+            </div>
+            <button type="button" class="btn wide" id="lo-reset">Сбросить к стандартным</button>
+          </article>
+          <article class="card">
+            <h2>Фон редактора</h2>
+            <form class="line" id="bg-form">
+              <input type="text" id="bg-url" class="grow" placeholder="Ссылка на скриншот стрима">
+              <button class="btn">Применить</button>
+            </form>
+            <p class="hint">Фон виден только здесь и во вкладке «Слои», на стрим он не попадает.</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ───────── Иконки ───────── -->
+    <section class="panel" data-panel="icons">
+      <div class="narrow wide-ok">
+        <article class="card">
+          <h2>Добавить иконку</h2>
+          <form id="ic-form">
+            <div class="add">
+              <button type="button" class="drop" id="ic-drop" title="Нажми или вставь картинку (Ctrl+V)">+</button>
+              <div class="add-fields">
+                <input type="text" id="ic-name" list="slot-names" placeholder="Название слота" autocomplete="off">
+                <input type="url" id="ic-url" placeholder="или ссылка на картинку">
+              </div>
+            </div>
+            <input type="file" id="ic-file" accept="image/*" hidden>
+            <button class="btn primary wide">Сохранить иконку</button>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Иконки в базе <span class="muted" id="ic-count"></span></h2>
+          <input type="search" id="ic-search" placeholder="Поиск по названию">
+          <div class="icons" id="ic-grid"></div>
+          <p class="empty" id="ic-empty">Иконок пока нет.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ───────── Архив ───────── -->
+    <section class="panel" data-panel="archive">
+      <div class="narrow">
+        <article class="card">
+          <h2>Прошлые стримы <span class="muted" id="ar-count"></span></h2>
+          <div class="archive" id="ar-list"></div>
+          <p class="empty" id="ar-empty">Архив пуст.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<datalist id="slot-names"></datalist>
+<div class="toasts" id="toasts"></div>
+
+<dialog class="dialog" id="confirm">
+  <form method="dialog">
+    <h3 id="confirm-title"></h3>
+    <p id="confirm-text"></p>
+    <div class="line">
+      <button class="btn grow" value="no">Отмена</button>
+      <button class="btn grow" id="confirm-ok" value="yes">Да</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="js/mod.js"></script>
+</body>
+</html>
