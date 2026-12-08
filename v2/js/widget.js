@@ -288,6 +288,7 @@ function paintRows({ rows, focus, mode }, refit) {
 
   while (list.children.length > items.length) list.lastElementChild.remove();
   const changed = [];
+  const moved = [];
   items.forEach((item, i) => {
     let row = list.children[i];
     if (!row) {
@@ -300,6 +301,12 @@ function paintRows({ rows, focus, mode }, refit) {
     }
     // Рядок став поточним чи перестав ним бути — назві теж треба перевірити місце.
     const restyled = row._cls !== item.cls;
+    // Фокус переходить на інший слот: запам'ятовуємо, де стояли назва, суми й ікс,
+    // щоб звідти плавно довести їх на нові місця.
+    const hadFocus = isFocus(row._cls), hasFocus = isFocus(item.cls);
+    if (restyled && row._cls && hadFocus !== hasFocus && !firstPaint && !loop) {
+      moved.push({ row, from: focusBoxes(row), lost: hadFocus });
+    }
     if (restyled) { row.className = item.cls; row._cls = item.cls; }
     if (row._html !== item.html) {
       const gotResult = row._mark !== undefined && row._mark !== item.mark;
@@ -325,6 +332,52 @@ function paintRows({ rows, focus, mode }, refit) {
   }
 
   fitNames(refit ? [el.tracker] : changed);
+  // після fitNames (він у тому ж кадрі розставляє назви) — рух зі старих місць
+  if (moved.length) requestAnimationFrame(() => moved.forEach(glideFocus));
+}
+
+/* Перехід фокусу між слотами. Рядок поточного слота влаштований інакше (текст більший
+   і від лівого краю, картинка — тлом), тож при зміні слота частини рядка не
+   перескакують, а переїжджають: міряємо, де були, де стали, і ведемо звідти. */
+
+const FOCUS_PARTS = ['.name', '.amt', '.mult'];
+const isFocus = (cls) => { const c = (cls || '').split(' '); return c.includes('is-active') && !c.includes('b'); };
+
+function focusBoxes(row) {
+  const box = row.getBoundingClientRect();
+  const k = box.width / row.offsetWidth || 1;      // трекер може бути зменшений
+  return FOCUS_PARTS.map((sel) => {
+    const node = row.querySelector(sel);
+    if (!node) return null;
+    const b = node.getBoundingClientRect();
+    // розмір назви — за шрифтом самого тексту, решти — за висотою блока
+    const text = sel === '.name' ? node.firstElementChild : null;
+    const size = text ? parseFloat(getComputedStyle(text).fontSize) : b.height / k;
+    return { x: (b.left - box.left) / k, y: (b.top - box.top) / k, size };
+  });
+}
+
+function glideFocus({ row, from, lost }) {
+  if (!row.isConnected) return;
+  const to = focusBoxes(row);
+  const timing = { duration: 520, easing: 'cubic-bezier(.16, 1, .3, 1)' };
+  FOCUS_PARTS.forEach((sel, i) => {
+    const a = from[i], b = to[i];
+    if (!a || !b || !b.size) return;
+    const dx = a.x - b.x, dy = a.y - b.y, scale = a.size / b.size;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(scale - 1) < 0.02) return;
+    row.querySelector(sel).animate([
+      { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      { transformOrigin: '0 0', transform: 'translate(0, 0) scale(1)' },
+    ], timing);
+  });
+  // слот вийшов із фокусу — його квадратна картинка проявляється на місці банера
+  if (lost) {
+    row.querySelector('.ico')?.animate(
+      [{ opacity: 0, transform: 'scale(1.18)' }, { opacity: 1, transform: 'scale(1)' }],
+      { duration: 460, easing: 'cubic-bezier(.16, 1, .3, 1)' },
+    );
+  }
 }
 
 function popMultipliers(row) {

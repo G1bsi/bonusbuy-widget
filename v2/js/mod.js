@@ -726,6 +726,9 @@ function initFinance() {
 function initStats() {
   const stats = () => ({ current: num(S.stats?.current), prev: num(S.stats?.prev) });
   const log = (entry) => db.push('widgets/stats_log', { date: fmtDate(), ts: db.now(), ...entry });
+  // позначка «почали новий місяць» у журналі: за нею видно, до якого місяця належить запис
+  const MONTH_MARK = '— новый месяц';
+  const isMonthMark = (entry) => !num(entry.amount) && String(entry.note || '').startsWith(MONTH_MARK);
 
   $('#st-add-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -761,7 +764,42 @@ function initStats() {
     const now = new Date(db.now());
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     guard(db.set('widgets/stats', { current: 0, prev: current, month }), 'Новый месяц начат');
-    log({ amount: 0, total: 0, note: `— новый месяц (было: ${money(current)})` });
+    log({ amount: 0, total: 0, note: `${MONTH_MARK} (было: ${money(current)})` });
+  });
+
+  // Запис додали помилково — його можна прибрати. Сума зменшується там, куди запис
+  // потрапив: у цьому місяці, у минулому (якщо після нього вже почали новий місяць)
+  // або ніде, якщо запис ще старіший.
+  $('#st-log').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    const all = Object.entries(S.stats_log || {});
+    const at = all.findIndex(([key]) => key === btn.dataset.del);
+    if (at < 0) return;
+    const [key, entry] = all[at];
+    const amount = num(entry.amount);
+    const later = all.slice(at + 1);
+    const months = later.filter(([, x]) => isMonthMark(x)).length;
+    const target = !amount ? null : months === 0 ? 'current' : months === 1 ? 'prev' : null;
+    const before = target ? stats()[target] : 0;
+    const after = Math.max(0, before - amount);
+    const text = target === 'current' ? `«Этот месяц» уменьшится на ${money(amount)}: ${money(before)} → ${money(after)}.`
+      : target === 'prev' ? `Запись из прошлого месяца: «прошлый месяц» уменьшится на ${money(amount)}: ${money(before)} → ${money(after)}.`
+      : 'Запись старше прошлого месяца — суммы не изменятся.';
+    const ok = await confirmBox({
+      title: `Удалить запись +${money(amount)}?`, text, ok: 'Удалить', danger: true,
+    });
+    if (!ok) return;
+    const writes = [db.remove('widgets/stats_log/' + key)];
+    if (target) {
+      writes.push(db.set('widgets/stats/' + target, after));
+      // «итого» в пізніших записах того ж місяця теж зсуваємо, щоб журнал не брехав
+      for (const [laterKey, x] of later) {
+        if (isMonthMark(x)) break;
+        if (num(x.amount)) writes.push(db.set(`widgets/stats_log/${laterKey}/total`, Math.max(0, num(x.total) - amount)));
+      }
+    }
+    guard(Promise.all(writes), 'Запись удалена');
   });
 
   onChange(['stats'], () => {
@@ -769,11 +807,15 @@ function initStats() {
     setText($('#st-prev'), money(Math.round(stats().prev)));
   });
   onChange(['stats_log'], () => {
-    const entries = Object.values(S.stats_log || {}).reverse();
-    setHTML($('#st-log'), entries.length ? entries.map((entry) =>
+    const entries = Object.entries(S.stats_log || {}).reverse();
+    setHTML($('#st-log'), entries.length ? entries.map(([key, entry]) =>
       `<div class="log-row"><span class="d">${esc(entry.date)}</span>`
       + `<span class="a">${num(entry.amount) ? '+' + money(entry.amount) : ''}</span>`
-      + `<span class="t">${esc(entry.note || '')}${num(entry.amount) ? ` · итого ${money(entry.total)}` : ''}</span></div>`
+      + `<span class="t">${esc(entry.note || '')}${num(entry.amount) ? ` · итого ${money(entry.total)}` : ''}</span>`
+      + (num(entry.amount)
+        ? `<button type="button" class="icon-btn danger" data-del="${esc(key)}" title="Удалить запись" aria-label="Удалить запись">✕</button>`
+        : '<span></span>')
+      + '</div>'
     ).join('') : '<p class="empty">Записей пока нет.</p>');
   });
 }

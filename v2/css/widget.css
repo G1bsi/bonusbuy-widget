@@ -170,6 +170,7 @@ body {
 .row.is-active > .info { padding-left: 3px; }
 .row.is-active > .info .name { font-size: 27px; }
 .row.is-active > .info .amt { font-size: 22px; }
+.row.is-active > .info .amt .arr { color: #d8d2c4; } /* на картинке серая стрелка терялась */
 .row.is-active > .info .name, .row.is-active > .info .amt {
   text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, .9);
 }
