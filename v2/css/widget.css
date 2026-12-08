@@ -70,6 +70,27 @@ body {
 .tracker > * { transition: opacity .2s ease, transform .2s ease; }
 .tracker.swap > * { opacity: 0; transform: translateY(-10px); }
 
+/* Переход к финишу: список гаснет, строки по одной выезжают заново,
+   на лучшую падает корона, и строка вспыхивает золотом. */
+.tracker.to-finish > .t-view { opacity: 0; transform: translateY(10px); }
+.tracker.finale .t-list > .row {
+  animation: finRow .55s cubic-bezier(.16, 1, .3, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.tracker.finale .t-list > .row.is-crown {
+  animation: finRow .55s cubic-bezier(.16, 1, .3, 1) both, finGlow 1.3s ease-out both;
+  animation-delay: calc(var(--i, 0) * 70ms), calc(var(--i, 0) * 70ms + .5s);
+}
+.tracker.finale .row.is-crown::before {
+  animation: crownDrop .7s cubic-bezier(.34, 1.56, .64, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + .45s);
+}
+@keyframes finRow { from { opacity: 0; transform: translateX(-30px); } }
+@keyframes finGlow {
+  30% { box-shadow: 0 0 0 2px rgba(245, 197, 24, .75), 0 0 30px rgba(245, 197, 24, .6); }
+}
+@keyframes crownDrop { from { opacity: 0; transform: translateY(-28px) rotate(-20deg) scale(.4); } }
+
 .tracker {
   width: 580px; box-sizing: border-box; padding: 20px;
   background: var(--card); border: 1px solid var(--line); border-radius: 28px;
@@ -109,7 +130,10 @@ body {
 
 /* ───────── Список ───────── */
 
-.t-view { max-height: 488px; margin-top: 14px; border-radius: 20px; overflow: hidden; }
+/* Поля по бокам — место для короны: она выступает за строку, а всё, что выходит
+   за .t-view, обрезается. На финише без прокрутки место нужно и сверху. */
+.t-view { max-height: 488px; margin: 14px -16px 0; padding: 0 16px; overflow: hidden; }
+.tracker[data-mode="finish"] .t-view:not(.loop) { margin-top: -6px; padding-top: 20px; }
 .t-list { display: flex; flex-direction: column; gap: 12px; transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
 .t-list.loop { transition: none; animation: loop var(--loop-dur, 30s) linear infinite; }
 @keyframes loop { to { transform: translateY(var(--loop-shift, -50%)); } }

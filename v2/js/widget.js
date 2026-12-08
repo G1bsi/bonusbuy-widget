@@ -106,6 +106,7 @@ function pulse(node, cls, ms) {
 }
 
 let trackerSwap = null;
+let finale = false;                     // саме зараз малюємо перехід до фінішу
 
 // Картинка замість підпису на плитці. Файл — img/t-<ключ>.png; для якої плитки
 // файла немає, та лишається з текстом. Які є, з'ясовуємо один раз на старті.
@@ -172,6 +173,7 @@ function paintTracker() {
     el.tracker.classList.add('swap');
     trackerSwap = setTimeout(() => {
       trackerSwap = null;
+      el.tracker._fin = trackerMode() === 'finish';
       drawTracker();
       el.tracker.classList.remove('swap');
       pulse(el.tracker, 'enter', 1500);
@@ -179,9 +181,29 @@ function paintTracker() {
     return;
   }
 
+  // Перехід до фінішу: список гасне, а рядки виїжджають наново — вже з короною.
+  const fin = trackerMode() === 'finish';
+  if (was && el.tracker._fin === false && fin) {
+    el.tracker._fin = true;
+    el.tracker.classList.add('to-finish');
+    trackerSwap = setTimeout(() => {
+      trackerSwap = null;
+      finale = true;
+      drawTracker();
+      finale = false;
+      el.tracker.classList.remove('to-finish');
+      pulse(el.tracker, 'finale', 2400);
+    }, 230);
+    return;
+  }
+  el.tracker._fin = fin;
+
   drawTracker();
   if (!was) pulse(el.tracker, 'enter', 1500);
 }
+
+const trackerMode = () =>
+  (S.global_mode === 'battle' ? S.battle?.display_mode : S.display_mode) || 'hunt';
 
 function drawTracker() {
   const battle = S.global_mode === 'battle';
@@ -285,6 +307,7 @@ function paintRows({ rows, focus, mode }, refit) {
   // Для безшовності малюємо його двічі поспіль.
   const loop = mode === 'finish' && n > VIEW_ROWS;
   const items = loop ? rows.concat(rows) : rows;
+  el.view.classList.toggle('loop', loop);
 
   while (list.children.length > items.length) list.lastElementChild.remove();
   const changed = [];
@@ -293,7 +316,7 @@ function paintRows({ rows, focus, mode }, refit) {
     let row = list.children[i];
     if (!row) {
       row = document.createElement('div');
-      if (!firstPaint && !loop) {
+      if (!firstPaint && !loop && !finale) {
         row.dataset.enter = '1';
         row.addEventListener('animationend', () => delete row.dataset.enter, { once: true });
       }
@@ -304,7 +327,8 @@ function paintRows({ rows, focus, mode }, refit) {
     // Фокус переходить на інший слот: запам'ятовуємо, де стояли назва, суми й ікс,
     // щоб звідти плавно довести їх на нові місця.
     const hadFocus = isFocus(row._cls), hasFocus = isFocus(item.cls);
-    if (restyled && row._cls && hadFocus !== hasFocus && !firstPaint && !loop) {
+    row.style.setProperty('--i', Math.min(i, 7));   // черга виїзду на фініші
+    if (restyled && row._cls && hadFocus !== hasFocus && !firstPaint && !loop && !finale) {
       moved.push({ row, from: focusBoxes(row), lost: hadFocus });
     }
     if (restyled) { row.className = item.cls; row._cls = item.cls; }
