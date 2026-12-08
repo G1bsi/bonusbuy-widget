@@ -756,7 +756,11 @@ function initStats() {
       ok: 'Начать', danger: true,
     });
     if (!ok) return;
-    guard(db.set('widgets/stats', { current: 0, prev: current }), 'Новый месяц начат');
+    // Місяць записуємо, щоб віджет підписав суму правильно, навіть якщо
+    // «новий місяць» натиснули не першого числа.
+    const now = new Date(db.now());
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    guard(db.set('widgets/stats', { current: 0, prev: current, month }), 'Новый месяц начат');
     log({ amount: 0, total: 0, note: `— новый месяц (было: ${money(current)})` });
   });
 

@@ -10,7 +10,7 @@
 import { connect } from './db.js';
 import { DEFAULT_LAYOUT, TRACKER_W } from './config.js';
 import {
-  $, esc, num, money, compact, fmtX, fmtTimer, setText, setHTML, setVisible,
+  $, esc, num, money, compact, fmtX, fmtClock, setText, setHTML, setVisible,
   iconFinder, initials, toList, calcSolo, calcBattle,
 } from './util.js';
 import { createFeed } from './feed.js';
@@ -23,16 +23,17 @@ const SHOW_LAYERS = params.get('layers') !== '0';
 const VIEW_ROWS = 5;      // стільки рядків видно одночасно
 const ROW_STEP = 100;     // висота рядка 88 + відступ 12
 const VIEW_H = 488;
-const STATE_LABEL = { hunt: 'СБОР', bonusbuy: 'ИГРА', finish: 'ИТОГ' };
 
 const el = {
   wrap: $('#tracker-wrap'), tracker: $('#tracker'),
-  title: $('#t-title'), state: $('#t-state'), count: $('#t-count'), bar: $('#t-bar'),
   stats: $('#t-stats'), players: $('#t-players'), view: $('#t-view'), list: $('#t-list'),
-  wheel: $('#wheel'), wBody: $('#w-body'), wDeco: $('#w-deco'), wTitle: $('#w-title'),
-  wPartner: $('#w-partner'), wSumK: $('#w-sum-k'), wSumV: $('#w-sum-v'), wDep: $('#w-dep'),
-  wWin: $('#w-win'), wFoot: $('#w-foot'), under: $('#w-under'), wTimer: $('#w-timer'), wDots: $('#w-dots'),
-  finance: $('#finance'), statsBox: $('#stats'), statsLine: $('#stats-line'), statsNum: $('#stats-num'),
+  wheel: $('#wheel'), wBody: $('#w-body'), wIco: $('#w-ico'),
+  wTitle: $('#w-title'), wStatus: $('#w-status'), wPartner: $('#w-partner'),
+  wOn: $('#w-on'), wOff: $('#w-offt'), wSumK: $('#w-sum-k'), wSumV: $('#w-sum-v'),
+  wTimer: $('#w-timer'), wFill: $('#w-fill'), wSub: $('#w-sub'),
+  wDepBox: $('#w-dep-box'), wDep: $('#w-dep'), wWinBox: $('#w-win-box'), wWin: $('#w-win'), wFoot: $('#w-foot'),
+  under: $('#w-under'), wDots: $('#w-dots'),
+  finance: $('#finance'),
   layers: $('#layers'),
 };
 
@@ -84,8 +85,8 @@ async function main() {
   }));
 
   db.on('widgets/layout', (v) => { S.layout = v; applyLayout(); });
-  db.on('widgets/finance', paintFinance);
-  db.on('widgets/stats', (v) => { S.stats = v; paintStats(); });
+  db.on('widgets/finance', (v) => { S.finance = v; paintBar(); });
+  db.on('widgets/stats', (v) => { S.stats = v; paintBar(); });
   if (SHOW_LAYERS) db.on('widgets/image_layers', paintLayers);
 
   setInterval(() => { feed.rotate(); paintWheel(); }, 1000);
@@ -95,27 +96,87 @@ async function main() {
 
 /* ───────────────────────────── Трекер ───────────────────────────── */
 
+// Короткочасний клас для анімації, яка має програтись один раз.
+function pulse(node, cls, ms) {
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+  clearTimeout(node['_' + cls]);
+  node['_' + cls] = setTimeout(() => node.classList.remove(cls), ms);
+}
+
+let trackerSwap = null;
+
+// Картинка замість підпису на плитці. Файл — img/t-<ключ>.png; для якої плитки
+// файла немає, та лишається з текстом. Які є, з'ясовуємо один раз на старті.
+const TILE_ICON = {
+  'БОНУСЫ': 'bonus', 'РАУНД': 'round', 'СТАРТ': 'start', 'ЗАКУП': 'buy', 'БАНК': 'bank',
+  'ВЫИГРЫШ': 'win', 'ИТОГ': 'result', 'НУЖЕН X': 'needx', 'СРЕДНИЙ X': 'avgx',
+};
+const tileIcons = new Set();
+Object.values(TILE_ICON).forEach((key) => {
+  const probe = new Image();
+  probe.onload = () => { tileIcons.add(key); if (ready) paintTracker(); };
+  probe.src = `img/t-${key}.png`;
+});
+// Корона лідера: якщо лежить img/crown.png — беремо її, інакше лишається намальована в CSS.
+{
+  const crown = new Image();
+  const url = new URL('img/crown.png', location.href).href;
+  crown.onload = () => document.documentElement.style.setProperty('--crown', `url("${url}")`);
+  crown.src = url;
+}
+const tileHead = (label) => {
+  const key = TILE_ICON[label];
+  return tileIcons.has(key)
+    ? `<img class="k-ico" src="img/t-${key}.png" alt="">`
+    : `<span class="k">${esc(label)}</span>`;
+};
+
 function paintTracker() {
   const visible = !!S.main_widget_visible || LAYOUT_PREVIEW;
-  setVisible(el.tracker, visible);
-  if (!visible) return;
+  const was = !!el.tracker._on;
+  setVisible(el.tracker, visible, 450);
+  if (!visible) return;                 // зникає з тим, що на ньому було
+  if (trackerSwap) return;              // намалюється, коли доїде зміна режиму
 
-  const view = S.global_mode === 'battle' ? battleView() : soloView();
+  // Бонусбай ↔ битва на очах у глядачів: старе гасне, нове піднімається.
+  const kind = S.global_mode === 'battle' ? 'battle' : 'solo';
+  if (was && el.tracker._kind && el.tracker._kind !== kind) {
+    el.tracker.classList.add('swap');
+    trackerSwap = setTimeout(() => {
+      trackerSwap = null;
+      drawTracker();
+      el.tracker.classList.remove('swap');
+      pulse(el.tracker, 'enter', 1500);
+    }, 230);
+    return;
+  }
+
+  drawTracker();
+  if (!was) pulse(el.tracker, 'enter', 1500);
+}
+
+function drawTracker() {
+  const battle = S.global_mode === 'battle';
+  el.tracker._kind = battle ? 'battle' : 'solo';
+  const view = battle ? battleView() : soloView();
   const widthChanged = el.tracker._w !== view.width;
   el.tracker._w = view.width;
   el.tracker.style.width = view.width + 'px';
   el.tracker.dataset.mode = view.mode;
   el.tracker.classList.toggle('is-battle', !!view.players);
 
-  setText(el.title, view.title);
-  setText(el.state, STATE_LABEL[view.mode] || STATE_LABEL.hunt);
-  setHTML(el.count, `<b>${view.opened}</b>/${view.total}`);
-  el.bar.style.width = (view.total ? (view.opened / view.total) * 100 : 0) + '%';
-
-  el.stats.style.setProperty('--cols', view.stats.length);
-  setHTML(el.stats, view.stats.map((s) =>
-    `<div class="stat" data-tone="${s.tone || ''}"><span class="k">${esc(s.label)}</span><span class="v">${esc(s.value)}</span></div>`
-  ).join(''));
+  // Шапки немає: скільки бонусок уже відкрито, показує перша плитка поруч з рештою цифр.
+  const tiles = [
+    `<div class="stat count">${tileHead(battle ? 'РАУНД' : 'БОНУСЫ')}<span class="v">${view.opened}<i>/${view.total}</i></span></div>`,
+    ...view.stats.map((s) =>
+      `<div class="stat" data-tone="${s.tone || ''}">${tileHead(s.label)}<span class="v">${esc(s.value)}</span></div>`),
+  ];
+  el.stats.style.setProperty('--cols', tiles.length);
+  el.stats.dataset.cols = tiles.length;
+  setHTML(el.stats, tiles.join(''));
+  el.stats.classList.toggle('pics', tiles.some((t) => t.includes('k-ico')));
 
   el.players.hidden = !view.players;
   if (view.players) setHTML(el.players, view.players);
@@ -240,8 +301,8 @@ function paintRows({ rows, focus, mode }, refit) {
 
 function popMultipliers(row) {
   row.querySelectorAll('.mult').forEach((m) => m.animate?.(
-    [{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }],
-    { duration: 520, easing: 'cubic-bezier(.34,1.56,.64,1)' },
+    [{ transform: 'scale(1.45)', filter: 'brightness(1.6)' }, { transform: 'scale(1)', filter: 'brightness(1)' }],
+    { duration: 560, easing: 'cubic-bezier(.34,1.56,.64,1)' },
   ));
 }
 
@@ -305,15 +366,17 @@ function manualWheel() {
 
   const dragon = w.mode === 'dragon';
   let active = w.active === true || (LAYOUT_PREVIEW && !w.enabled);
-  let timer = null, urgent = false, spin = 1;
+  let timer = null, urgent = false, spin = 1, progress = null;
 
   if (active && dragon && endsAt > 0) {
     const left = (endsAt - db.now()) / 1000;
     if (left <= 0) active = false;
     else {
-      timer = fmtTimer(Math.ceil(left));
+      const total = num(w.dragon_timer);
+      timer = fmtClock(Math.ceil(left));
       urgent = left <= 10;
       spin = 4 * Math.min(1, left / 5);       // останні 5 секунд колесо гальмує
+      if (total > 0) progress = Math.min(1, left / total);
     }
   }
 
@@ -325,7 +388,7 @@ function manualWheel() {
     sum: show(w.amount, `${money(w.amount)} $`),
     minDep: show(w.min_dep, `${money(w.min_dep)} $`),
     winners: show(w.winners, String(num(w.winners))),
-    partner: '', timer, urgent, spin, foot: true, count: 1, index: 0,
+    partner: '', timer, urgent, spin, progress, foot: true, count: 1, index: 0,
   };
 }
 
@@ -333,8 +396,8 @@ function paintWheel() {
   if (!ready || swapping) return;
   const model = feed.current() || manualWheel();
 
-  setVisible(el.wheel, !!model);
-  setVisible(el.under, !!model && (model.timer != null || model.count > 1));
+  setVisible(el.wheel, !!model, 750);      // блоки їдуть по черзі, тому ховаємо із запасом
+  setVisible(el.under, !!model && model.count > 1);
   if (!model) { wheelShown = null; return; }
 
   const prev = wheelShown;
@@ -342,9 +405,7 @@ function paintWheel() {
 
   // Таймер щойно добіг нуля — спалах, і панель гасне сама, не чекаючи модерки.
   if (prev?.source === 'manual' && prev.timer != null && model.source === 'manual' && model.state === 'off' && S.wheel?.active === true) {
-    el.wheel.classList.remove('boom');
-    void el.wheel.offsetWidth;
-    el.wheel.classList.add('boom');
+    pulse(el.wheel, 'boom', 700);
   }
 
   // Інший набір із сайту — свайп замість тихої підміни цифр на місці.
@@ -365,30 +426,59 @@ function paintWheel() {
 }
 
 function fillWheel(m) {
+  const off = m.state === 'off';
+  const has = (v) => v != null && v !== '' && v !== '—';
   el.wheel.dataset.state = m.state;
   el.wheel.dataset.source = m.source;
-  setHTML(el.wTitle, `${esc(m.title)}<em>✱</em>${esc(m.status)}`);
+  el.wheel.classList.toggle('urgent', !!m.urgent);
+
+  setText(el.wTitle, m.title);
   setText(el.wPartner, m.partner);
   setText(el.wSumK, m.sumLabel);
-  setText(el.wSumV, m.sum);
-  setText(el.wDep, m.minDep);
-  setText(el.wWin, m.winners);
-  el.wFoot.hidden = !m.foot;
+  // Те, що якраз виїжджає з кадру, не переписуємо: стара сума й таймер
+  // мають доїхати зі своїми цифрами, а не з прочерком.
+  if (off) setText(el.wOff, m.status);
+  else {
+    setText(el.wStatus, m.status);
+    setText(el.wSumV, m.sum);
+    setText(el.wDep, m.minDep);
+    setText(el.wWin, m.winners);
+    el.wDepBox.hidden = !has(m.minDep);
+    el.wWinBox.hidden = !has(m.winners);
+    el.wFoot.hidden = !m.foot;
+  }
+  el.wheel.classList.toggle('no-sub', !off && !has(m.minDep) && !has(m.winners) && !m.foot);
 
-  el.wTimer.hidden = m.timer == null;
-  setText(el.wTimer, m.timer || '');
-  el.wTimer.classList.toggle('urgent', !!m.urgent);
+  el.wheel.classList.toggle('no-timer', m.timer == null);
+  if (m.timer != null) {
+    setText(el.wTimer, m.timer);
+    el.wheel.classList.toggle('t-text', !/^\d/.test(m.timer));     // «идёт розыгрыш», а не цифри
+  }
+  // Шкала показує, скільки часу лишилось; без відомої тривалості її немає.
+  el.wheel.classList.toggle('no-bar', m.progress == null);
+  if (m.progress != null) el.wFill.style.setProperty('--p', (m.progress * 100).toFixed(1) + '%');
 
-  // Крапки — лише коли є що гортати; одна крапка нічого не повідомляє.
+  // Риски під плашкою — лише коли є що гортати.
   el.wDots.hidden = m.count < 2;
   if (m.count >= 2) {
     if (el.wDots.children.length !== m.count) el.wDots.innerHTML = '<i></i>'.repeat(m.count);
     [...el.wDots.children].forEach((dot, i) => dot.classList.toggle('on', i === m.index));
   }
 
-  const anim = el.wDeco.getAnimations?.()[0];
-  if (anim) anim.playbackRate = m.state === 'off' ? 0 : (m.spin ?? 1);
+  const anim = el.wIco.getAnimations?.()[0];
+  if (anim) anim.playbackRate = off ? 0 : (m.spin ?? 1);
 }
+
+// Довга сума зменшується рівно настільки, щоб влізти в чорний блок.
+// Блок змінює ширину (з'являється таймер, приходить інший набір) — рахуємо знову.
+function fitSum() {
+  const node = el.wSumV;
+  node.style.fontSize = '';
+  const avail = el.wOn.clientWidth, need = node.scrollWidth;
+  if (avail > 0 && need > avail) node.style.fontSize = Math.max(22, Math.floor(56 * avail / need)) + 'px';
+}
+new ResizeObserver(fitSum).observe(el.wOn);
+new MutationObserver(fitSum).observe(el.wSumV, { childList: true, characterData: true, subtree: true });
 
 /* ───────────────────────────── Позиції ───────────────────────────── */
 
@@ -401,54 +491,120 @@ function applyLayout() {
   };
   const widget = { ...DEFAULT_LAYOUT.widget, ...L.widget };
   const finance = { ...DEFAULT_LAYOUT.finance, ...L.finance };
-  const stats = { ...DEFAULT_LAYOUT.stats, ...L.stats };
   place(el.wrap, widget, num(widget.w) / TRACKER_W);
   place(el.finance, finance, num(finance.scale));
-  place(el.statsBox, stats, num(stats.scale));
 }
 
-/* ───────────────────────────── Фінанси ───────────────────────────── */
+/* ───────────────────── Фінанси й «розіграно» ───────────────────── */
 
-const FINANCE = [
-  { key: 'deposit', label: 'ДЕПОЗИТ' },
-  { key: 'dodeposit', label: 'ДОДЕП' },
-  { key: 'withdraw', label: 'ВЫВОД' },
+// Один рядок: значок, підпис, цифра. Спершу гроші стрімера, за рискою — розігране.
+const svg = (d, box = 12) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"><path d="${d}"/></svg>`;
+const BAR = [
+  { key: 'deposit', label: 'Депозит', icon: svg('M6 1v9M2 6.5 6 10.5l4-4') },
+  { key: 'dodeposit', label: 'Додеп', icon: svg('M6 1.5v9M1.5 6h9') },
+  { key: 'withdraw', label: 'Вывод', icon: svg('M6 11V2M2 5.5 6 1.5l4 4') },
+  { key: 'stats', label: '', icon: svg('M4.5 11.5h15V20h-15zM3 7.5h18v4H3zM12 7.5V20M12 7.5C10.5 3 6 3.6 7 6s5 1.5 5 1.5zm0 0C13.5 3 18 3.6 17 6s-5 1.5-5 1.5z', 24) },
 ];
+const MONTH_IN = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
 
-function paintFinance(data) {
-  data = data || {};
-  const filled = (d) => FINANCE.filter((f) => d[f.key] != null && d[f.key] !== '');
-  if (LAYOUT_PREVIEW && !filled(data).length) data = { deposit: '10k $', dodeposit: '2k $', withdraw: '5k $' };
-  const items = filled(data);
-  setHTML(el.finance, items.map((f) =>
-    `<div class="fin-item"><span class="fin-k">${f.label}:</span><span class="fin-v ${f.key}">${esc(data[f.key])}</span></div>`
-  ).join(''));
-  el.finance.hidden = !items.length;
+const barNodes = new Map();
+let barHide = null;
+
+function paintBar() {
+  let fin = S.finance || {};
+  const filled = (key) => fin[key] != null && fin[key] !== '';
+  if (LAYOUT_PREVIEW && !BAR.some((b) => filled(b.key))) fin = { deposit: '10k $', dodeposit: '2k $', withdraw: '5k $' };
+  const st = S.stats || {};
+  const hasStats = st.current != null || st.prev != null || LAYOUT_PREVIEW;
+  const items = BAR.filter((b) => (b.key === 'stats' ? hasStats : filled(b.key)));
+  const keep = new Set(items.map((b) => b.key));
+
+  // Кожен пункт живе окремо: новий виїжджає, зайвий зникає, змінений підстрибує.
+  for (const [key, node] of barNodes) {
+    if (keep.has(key)) continue;
+    barNodes.delete(key);
+    node.classList.add('out');
+    setTimeout(() => node.remove(), 320);
+  }
+  items.forEach((b) => {
+    let node = barNodes.get(b.key);
+    const fresh = !node;
+    if (fresh) {
+      node = document.createElement('div');
+      node.className = 'fin';
+      node.dataset.k = b.key;
+      node.innerHTML = `<i class="fin-i">${b.icon}</i><span class="fin-t"><span class="fin-k">${b.label}</span><b class="fin-v"></b></span>`;
+      // Порядок завжди один, хоч би в якій черзі їх вписали в модерці.
+      const after = BAR.slice(BAR.indexOf(b) + 1).map((x) => barNodes.get(x.key)).find(Boolean);
+      el.finance.insertBefore(node, after || null);
+      barNodes.set(b.key, node);
+    }
+    if (b.key === 'stats') { paintStats(node, st, fresh); return; }
+    const value = String(fin[b.key]);
+    if (!fresh && node._v !== value) pulse(node, 'bump', 750);
+    node._v = value;
+    setText(node.querySelector('.fin-v'), value);
+  });
+
+  clearTimeout(barHide);
+  if (items.length) el.finance.hidden = false;
+  else barHide = setTimeout(() => { el.finance.hidden = true; }, 340);
 }
 
-/* ───────────────────────────── «Розіграно» ───────────────────────────── */
+/* «Розіграно»: раз на пів хвилини показує то цей місяць, то минулий. */
 
-// Напис раз на пів хвилини перемикається між цим і минулим місяцем.
 let statsThisMonth = true;
+let statsShown = null;        // число, яке зараз на екрані
+let statsRaf = 0;
 
-function paintStats() {
-  const d = S.stats || {};
-  const has = d.current != null || d.prev != null || LAYOUT_PREVIEW;
-  el.statsBox.hidden = !has;
-  if (!has) return;
+// Місяць бере з бази (модерка записує його, коли починає новий), інакше — з календаря.
+function statsMonthName(back) {
+  const saved = /^\d{4}-(\d{2})$/.exec(S.stats?.month || '');
+  const month = saved ? Number(saved[1]) - 1 : new Date(db.now()).getMonth();
+  return MONTH_IN[(month + 12 - back) % 12] || MONTH_IN[0];
+}
+
+function paintStats(node, d, fresh) {
   if (!num(d.prev)) statsThisMonth = true;      // минулого місяця немає — нема чого чергувати
-  setText(el.statsLine, statsThisMonth ? 'Разыграно в этом' : 'Разыграно в прошлом');
-  setText(el.statsNum, money(Math.round(num(statsThisMonth ? d.current : d.prev))));
+  setText(node.querySelector('.fin-k'), 'Разыграно в ' + statsMonthName(statsThisMonth ? 0 : 1));
+  const target = Math.round(num(statsThisMonth ? d.current : d.prev));
+  const sameMonth = node._month === statsThisMonth;
+  if (!fresh && sameMonth && statsShown != null && target > statsShown) pulse(node, 'bump', 750);
+  showStatsNumber(node.querySelector('.fin-v'), target, !fresh && sameMonth);
+  node._month = statsThisMonth;
+}
+
+// Сума зросла — цифри добігають до нової, а не перескакують.
+function showStatsNumber(out, target, animate) {
+  cancelAnimationFrame(statsRaf);
+  const from = statsShown;
+  if (!animate || from == null || from === target) {
+    statsShown = target;
+    setText(out, money(target));
+    return;
+  }
+  const started = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - started) / 900);
+    statsShown = Math.round(from + (target - from) * (1 - (1 - t) ** 3));
+    setText(out, money(statsShown));
+    if (t < 1) statsRaf = requestAnimationFrame(step);
+  };
+  statsRaf = requestAnimationFrame(step);
 }
 
 function flipStats() {
-  if (el.statsBox.hidden || !num(S.stats?.prev)) return;
-  el.statsBox.style.opacity = '0';
+  const node = barNodes.get('stats');
+  if (!node || !num(S.stats?.prev)) return;
+  node.classList.add('flip');
   setTimeout(() => {
     statsThisMonth = !statsThisMonth;
-    paintStats();
-    el.statsBox.style.opacity = '1';
-  }, 500);
+    paintBar();
+    node.classList.add('flip-in');
+    node.classList.remove('flip');
+    void node.offsetWidth;
+    node.classList.remove('flip-in');
+  }, 300);
 }
 
 /* ───────────────────────────── Шари ───────────────────────────── */
@@ -520,7 +676,7 @@ if (PREVIEW) {
       const b = node.getBoundingClientRect();
       return { x: b.left, y: b.top, w: b.width, h: b.height };
     };
-    return { widget: rect(el.wrap), finance: rect(el.finance), stats: rect(el.statsBox) };
+    return { widget: rect(el.wrap), finance: rect(el.finance) };
   };
 }
 

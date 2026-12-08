@@ -306,13 +306,6 @@ main { padding: 20px; }
 .box > span { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; padding: 2px 7px 3px; border-radius: 5px; background: var(--c, var(--accent)); color: #14120c; font: 700 11px/1.2 var(--body); white-space: nowrap; }
 .box .handle { right: -8px; bottom: -8px; cursor: nwse-resize; background: var(--c, var(--accent)); }
 
-.lo-block { padding: 10px 0; border-bottom: 1px solid var(--line); }
-.lo-block:first-child { padding-top: 0; }
-.lo-block > b { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
-.lo-block > b::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
-.lo-block.is-sel > b { color: var(--accent); }
-.lo-block .line { margin-top: 8px; }
-
 /* Список слоёв */
 .layers { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; }
 .ly-row { display: grid; gap: 6px; padding: 8px; background: var(--field); border: 1px solid transparent; border-radius: var(--r); cursor: pointer; }

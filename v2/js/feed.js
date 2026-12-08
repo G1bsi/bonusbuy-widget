@@ -7,7 +7,7 @@
 //   ?feed=0                        вимкнути автопідхоплення
 //   ?poll=5                        як часто питати, секунди
 
-import { money, num, fmtTimer } from './util.js';
+import { money, num, fmtClock } from './util.js';
 
 const SHOW_MS = 8000;      // скільки тримаємо на екрані один набір
 const IDLE_MS = 10000;     // як часто питаємо, коли нічого не йде
@@ -106,7 +106,7 @@ function describe(item, nowMs, count, index) {
     winners: String(isWheel ? num(item.winners) || '—' : num(item.winnersCount) || 1),
     partner: (isWheel ? audience.operatorName || audience.depositOperatorName : item.operatorName) || '',
     // Час вийшов, а набір ще в ефірі — значить, іде сам розіграш.
-    timer: endsAt == null ? null : closed ? 'идёт розыгрыш' : fmtTimer((endsAt - nowMs) / 1000),
+    timer: endsAt == null ? null : closed ? 'идёт розыгрыш' : fmtClock((endsAt - nowMs) / 1000),
     urgent: false,
     foot: false,
     count,

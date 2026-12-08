@@ -52,6 +52,14 @@ export function fmtTimer(totalSeconds) {
   return m ? `${m}м ${String(sec).padStart(2, '0')}с` : `${sec}с`;
 }
 
+// 75 → «1:15», 8107 → «2:15:07». Для таймера на плашці колеса.
+export function fmtClock(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
 export function fmtDate(ts = Date.now()) {
   const d = new Date(ts);
   const p = (n) => String(n).padStart(2, '0');

@@ -15,12 +15,6 @@
   <div id="tracker-wrap">
 
     <section id="tracker" class="tracker" hidden>
-      <header class="t-head">
-        <div class="t-title" id="t-title">БОНУСБАЙ</div>
-        <div class="t-state" id="t-state">СБОР</div>
-        <div class="t-count" id="t-count">0/0</div>
-      </header>
-      <div class="t-bar"><i id="t-bar"></i></div>
       <div class="t-stats" id="t-stats"></div>
       <div class="t-players" id="t-players" hidden></div>
       <div class="t-view" id="t-view" hidden>
@@ -30,36 +24,43 @@
 
     <section id="wheel" class="wheel" hidden>
       <div class="w-body" id="w-body">
-        <div class="w-deco" id="w-deco"></div>
-        <div class="w-top">
-          <div class="w-title" id="w-title"></div>
-          <div class="w-partner" id="w-partner"></div>
+        <div class="w-row">
+          <div class="w-a">
+            <div class="w-a-in">
+              <svg class="w-ico" id="w-ico" viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><circle cx="22" cy="22" r="18"/><path d="M22 4v36M4 22h36M9.3 9.3l25.4 25.4M34.7 9.3 9.3 34.7"/></g><circle cx="22" cy="22" r="5.5" fill="currentColor"/></svg>
+              <div>
+                <div class="w-title" id="w-title">КОЛЕСО</div>
+                <div class="w-status" id="w-status"></div>
+              </div>
+            </div>
+          </div>
+          <div class="w-b">
+            <div class="w-on" id="w-on">
+              <div class="w-k"><span id="w-sum-k">СУММА КОЛЕСА</span><span class="w-partner" id="w-partner"></span></div>
+              <div class="w-sum" id="w-sum-v">—</div>
+            </div>
+            <div class="w-offt" id="w-offt">НЕ АКТИВНО</div>
+          </div>
+          <div class="w-c">
+            <div class="w-c-in"><small>ДО КОНЦА</small><span class="w-timer" id="w-timer"></span></div>
+          </div>
         </div>
-        <div class="w-sum">
-          <span class="w-k" id="w-sum-k">СУММА КОЛЕСА</span>
-          <span class="w-v" id="w-sum-v">—</span>
+        <div class="w-bar"><i id="w-fill"></i></div>
+        <div class="w-sub" id="w-sub">
+          <span id="w-dep-box">ДЕПОЗИТ ОТ <b id="w-dep">—</b></span>
+          <span id="w-win-box">ПОБЕДИТЕЛЕЙ <b id="w-win">—</b></span>
+          <em id="w-foot">ССЫЛКА В ЗАКРЕПЕ →</em>
         </div>
-        <div class="w-facts">
-          <div class="w-fact"><span class="w-k">МИН. ДЕПОЗИТ</span><span class="w-v" id="w-dep">—</span></div>
-          <div class="w-fact"><span class="w-k">ПОБЕДИТЕЛИ</span><span class="w-v" id="w-win">—</span></div>
-        </div>
-        <div class="w-foot" id="w-foot">УЧАСТВУЙ ПО ССЫЛКЕ В ЗАКРЕПЕ</div>
       </div>
     </section>
 
     <div class="w-under" id="w-under" hidden>
-      <div class="w-timer" id="w-timer"></div>
       <div class="w-dots" id="w-dots"></div>
     </div>
 
   </div>
 
   <div id="finance" class="finance" hidden></div>
-
-  <div id="stats" class="stats" hidden>
-    <span id="stats-line">Разыграно в этом</span>
-    <span>месяце: <b id="stats-num">0</b></span>
-  </div>
 
   <div id="layers"></div>
 
