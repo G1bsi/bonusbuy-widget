@@ -13,7 +13,8 @@ const PATH = 'widgets/layout';
 const BLOCKS = [
   { key: 'widget', label: 'Трекер и колесо', color: '#7cc4ff', fallback: { w: 580, h: 520 } },
   { key: 'finance', label: 'Финансы и разыграно', color: '#f39c12', fallback: { w: 520, h: 32 } },
-  { key: 'predict', label: 'Прогноз', color: '#4ade80', fallback: { w: 800, h: 58 } },
+  // right: блок прив'язаний правим краєм (поле r), росте вліво, тягнуть його за лівий нижній кут
+  { key: 'predict', label: 'Прогноз', color: '#4ade80', fallback: { w: 800, h: 58 }, right: true },
 ];
 // «Разыграно» в новом виджете стоит в одной строке с финансами и своей позиции
 // не имеет. Но в базе она остаётся нетронутой: ею пользуется старый виджет.
@@ -29,7 +30,7 @@ function normalize(raw) {
     widget: { x: Math.round(num(w.x)), y: Math.round(num(w.y)), w: Math.round(num(w.w)) || TRACKER_W },
     finance: { x: Math.round(num(f.x)), y: Math.round(num(f.y)), scale: num(f.scale) || 1 },
     stats: { x: Math.round(num(s.x)), y: Math.round(num(s.y)), scale: num(s.scale) || 1 },
-    predict: { x: Math.round(num(p.x)), y: Math.round(num(p.y)), scale: num(p.scale) || 1 },
+    predict: { r: Math.round(num(p.r)), y: Math.round(num(p.y)), scale: num(p.scale) || 1 },
   };
 }
 
@@ -45,6 +46,8 @@ export function initLayout({ db, tabHooks, getTab }) {
   let subscribed = false;
   const history = [];
   const boxes = {};
+  const isRight = (key) => !!BLOCKS.find((b) => b.key === key)?.right;
+  const xKey = (key) => (isRight(key) ? 'r' : 'x');
 
   const getScale = (key) => (key === 'widget' ? draft.widget.w / TRACKER_W : draft[key].scale);
   const setScale = (key, value) => {
@@ -60,6 +63,7 @@ export function initLayout({ db, tabHooks, getTab }) {
     box.className = 'box';
     box.dataset.key = block.key;
     box.style.setProperty('--c', block.color);
+    box.classList.toggle('from-right', !!block.right);
     box.innerHTML = '<span></span><i class="handle" data-c="br"></i>';
     el.items.appendChild(box);
     boxes[block.key] = box;
@@ -76,7 +80,7 @@ export function initLayout({ db, tabHooks, getTab }) {
       const own = getScale(block.key);
       const w = rect && rect.w > 4 ? rect.w : block.fallback.w * own;
       const h = rect && rect.h > 4 ? rect.h : block.fallback.h * own;
-      box.style.left = draft[block.key].x * scale + 'px';
+      box.style.left = (block.right ? draft[block.key].r - w : draft[block.key].x) * scale + 'px';
       box.style.top = draft[block.key].y * scale + 'px';
       box.style.width = w * scale + 'px';
       box.style.height = h * scale + 'px';
@@ -115,9 +119,9 @@ export function initLayout({ db, tabHooks, getTab }) {
     const start = { ...draft[key] }, startScale = getScale(key), startW = box.offsetWidth || 1;
     const move = (ev) => {
       const dx = ev.clientX - sx, dy = ev.clientY - sy;
-      if (resize) setScale(key, startScale * Math.max(0.05, (startW + dx) / startW));
+      if (resize) setScale(key, startScale * Math.max(0.05, (startW + (isRight(key) ? -dx : dx)) / startW));
       else {
-        draft[key].x = Math.round(start.x + dx / scale);
+        draft[key][xKey(key)] = Math.round(start[xKey(key)] + dx / scale);
         draft[key].y = Math.round(start.y + dy / scale);
       }
       show();
@@ -150,8 +154,8 @@ export function initLayout({ db, tabHooks, getTab }) {
     if (!e.key.startsWith('Arrow')) return;
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1;
-    if (e.key === 'ArrowLeft') draft[selected].x -= step;
-    if (e.key === 'ArrowRight') draft[selected].x += step;
+    if (e.key === 'ArrowLeft') draft[selected][xKey(selected)] -= step;
+    if (e.key === 'ArrowRight') draft[selected][xKey(selected)] += step;
     if (e.key === 'ArrowUp') draft[selected].y -= step;
     if (e.key === 'ArrowDown') draft[selected].y += step;
     show();

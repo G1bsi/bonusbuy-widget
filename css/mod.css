@@ -346,6 +346,7 @@ main { padding: 20px; }
 .box.is-sel { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--accent)) 35%, transparent); background: color-mix(in srgb, var(--c, var(--accent)) 18%, transparent); }
 .box > span { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; padding: 2px 7px 3px; border-radius: 5px; background: var(--c, var(--accent)); color: #14120c; font: 700 11px/1.2 var(--body); white-space: nowrap; }
 .box .handle { right: -8px; bottom: -8px; cursor: nwse-resize; background: var(--c, var(--accent)); }
+.box.from-right .handle { right: auto; left: -8px; cursor: nesw-resize; }
 
 /* Список слоёв */
 .layers { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; }

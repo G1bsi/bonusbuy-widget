@@ -8,7 +8,7 @@
 //   ?layers=0              не малювати шари (їх малює редактор шарів)
 
 import { connect } from './db.js';
-import { DEFAULT_LAYOUT, TRACKER_W } from './config.js';
+import { CANVAS, DEFAULT_LAYOUT, TRACKER_W } from './config.js';
 import {
   $, esc, num, money, compact, fmtX, fmtClock, setText, setHTML, setVisible,
   iconFinder, initials, toList, calcSolo, calcBattle,
@@ -615,8 +615,11 @@ function applyLayout() {
   const finance = { ...DEFAULT_LAYOUT.finance, ...L.finance };
   place(el.wrap, widget, num(widget.w) / TRACKER_W);
   place(el.finance, finance, num(finance.scale));
+  // Прогноз тримається за правий край, тож довша чи коротша стрічка не лишає дірки справа.
   const predict = { ...DEFAULT_LAYOUT.predict, ...L.predict };
-  place(el.predict, predict, num(predict.scale));
+  el.predict.style.right = CANVAS.w - num(predict.r) + 'px';
+  el.predict.style.top = num(predict.y) + 'px';
+  el.predict.style.transform = `scale(${num(predict.scale) || 1})`;
 }
 
 /* ───────────────────────────── Прогноз ───────────────────────────── */
@@ -630,6 +633,8 @@ const PRED_SAMPLE = {            // щоб у редакторі позицій 
 let predLive = [];               // ставки з бота для відкритого прийому
 let predFor = null;              // since прийому, для якого вони зібрані
 let predTimer = null;
+let predShown = false;           // стрічка вже намальована — наступні зміни анімуємо
+let predWidthAnim = null;
 
 function currentPrediction() {
   const p = S.prediction && S.prediction.state ? S.prediction : null;
@@ -653,7 +658,7 @@ function paintPredict() {
   setVisible(el.predict, !!p, 320);
   clearInterval(predTimer);
   predTimer = null;
-  if (!p) return;
+  if (!p) { predShown = false; return; }
   if (p.state === 'open' && !p.sample) {
     if (predFor !== p.since) { predLive = []; predFor = p.since; }
     pollPredict();
@@ -665,6 +670,8 @@ function paintPredict() {
 function drawPredict() {
   const p = currentPrediction();
   if (!p) return;
+  const before = predShown ? predSnap() : null;
+  predShown = true;
   const open = p.state === 'open', done = p.state === 'done';
   const all = open && !p.sample ? (predFor === p.since ? predLive : []) : betsToGuesses(p.bets);
   const slot = `<u>${esc(p.slot)}</u>`;
@@ -702,6 +709,65 @@ function drawPredict() {
       const html = `${esc(last.name)}<i>${money(last.value)}</i>`;
       if (el.pLastV._html !== html) { setHTML(el.pLastV, html); pulse(el.pLast, 'bump', 500); }
     }
+  }
+  predGlide(before);
+}
+
+/* Анімація змін стрічки. Правий край стоїть на місці, тож усе міряємо від нього:
+   до зміни запам'ятовуємо ширину й місце кожної частини, після — плавно доводимо
+   з того, що було, до того, що стало (ширина росте чи стискається вліво, частини
+   з'їжджають на нові місця, нові проявляються, зайві згасають). */
+const PRED_EASE = 'cubic-bezier(.16, 1, .3, 1)';
+const predParts = () => [...el.predict.children].filter((c) => !c.hidden && !c.classList.contains('p-ghost'));
+
+function predSnap() {
+  const w = el.predict.offsetWidth;
+  const parts = new Map();
+  predParts().forEach((c) => parts.set(c, { pos: c.offsetLeft - w, top: c.offsetTop, w: c.offsetWidth, text: c.textContent }));
+  return { w, parts, state: el.predict.dataset.state };
+}
+
+function predGlide(before) {
+  if (!before || !el.predict.animate) return;
+  if (predWidthAnim) { predWidthAnim.cancel(); predWidthAnim = null; el.predict.classList.remove('gliding'); }
+  const w = el.predict.offsetWidth;
+  const switched = before.state !== el.predict.dataset.state;
+  const now = predParts();
+
+  now.forEach((c) => {
+    if (c === el.pIco) return;                       // корона падає своєю анімацією
+    const old = before.parts.get(c);
+    const dx = old ? old.pos - (c.offsetLeft - w) : 0;
+    if (!old || (switched && old.text !== c.textContent)) {
+      // нова частина або новий текст після зміни стану — проявляється знизу
+      c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 460, easing: PRED_EASE, delay: old ? 0 : 90, fill: 'backwards' });
+    } else if (Math.abs(dx) > 0.5) {
+      c.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 460, easing: PRED_EASE });
+    }
+  });
+
+  // те, що зникло, згасає на старому місці, а не просто пропадає
+  before.parts.forEach((old, c) => {
+    if (now.includes(c) || c === el.pIco) return;
+    const ghost = c.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    ghost.hidden = false;
+    ghost.classList.add('p-ghost');
+    ghost.style.right = -old.pos - old.w + 'px';
+    ghost.style.top = old.top + 'px';
+    el.predict.appendChild(ghost);
+    const a = ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }],
+      { duration: 220, easing: 'ease-out', fill: 'forwards' });
+    a.onfinish = a.oncancel = () => ghost.remove();
+  });
+
+  if (Math.abs(w - before.w) > 0.5) {
+    el.predict.classList.add('gliding');
+    const a = el.predict.animate([{ width: before.w + 'px' }, { width: w + 'px' }], { duration: 460, easing: PRED_EASE });
+    predWidthAnim = a;
+    a.onfinish = () => { if (predWidthAnim === a) { predWidthAnim = null; el.predict.classList.remove('gliding'); } };
   }
 }
 
