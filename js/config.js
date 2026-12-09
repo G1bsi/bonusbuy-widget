@@ -24,6 +24,7 @@ export const DEFAULT_LAYOUT = {
   widget: { x: 0, y: 0, w: 580 },
   finance: { x: 710, y: 900, scale: 1 },
   stats: { x: 139, y: 954, scale: 1.32 },
+  predict: { x: 560, y: 24, scale: 1 },
 };
 
 // Підказки назв у полі «слот». До них додаються всі назви, для яких є іконка.

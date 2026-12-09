@@ -1,4 +1,4 @@
-// Редактор позицій: де на сцені 1920×1080 стоять трекер, фінанси й «розіграно».
+// Редактор позицій: де на сцені 1920×1080 стоять трекер, фінанси з «розіграно» і прогноз.
 // Під рамками крутиться справжній віджет, тож видно реальний результат.
 // Зміна зберігається, щойно блок відпустили; Ctrl+Z повертає попередній стан.
 
@@ -13,6 +13,7 @@ const PATH = 'widgets/layout';
 const BLOCKS = [
   { key: 'widget', label: 'Трекер и колесо', color: '#7cc4ff', fallback: { w: 580, h: 520 } },
   { key: 'finance', label: 'Финансы и разыграно', color: '#f39c12', fallback: { w: 520, h: 32 } },
+  { key: 'predict', label: 'Прогноз', color: '#4ade80', fallback: { w: 800, h: 58 } },
 ];
 // «Разыграно» в новом виджете стоит в одной строке с финансами и своей позиции
 // не имеет. Но в базе она остаётся нетронутой: ею пользуется старый виджет.
@@ -23,11 +24,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function normalize(raw) {
   raw = raw || {};
   const pick = (key) => ({ ...DEFAULT_LAYOUT[key], ...(raw[key] || {}) });
-  const w = pick('widget'), f = pick('finance'), s = pick('stats');
+  const w = pick('widget'), f = pick('finance'), s = pick('stats'), p = pick('predict');
   return {
     widget: { x: Math.round(num(w.x)), y: Math.round(num(w.y)), w: Math.round(num(w.w)) || TRACKER_W },
     finance: { x: Math.round(num(f.x)), y: Math.round(num(f.y)), scale: num(f.scale) || 1 },
     stats: { x: Math.round(num(s.x)), y: Math.round(num(s.y)), scale: num(s.scale) || 1 },
+    predict: { x: Math.round(num(p.x)), y: Math.round(num(p.y)), scale: num(p.scale) || 1 },
   };
 }
 

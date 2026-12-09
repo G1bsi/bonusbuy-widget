@@ -14,6 +14,7 @@ import {
   iconFinder, initials, toList, calcSolo, calcBattle,
 } from './util.js';
 import { createFeed } from './feed.js';
+import { PRED_PATH, PRED_CFG_PATH, cleanCmd, fetchGuesses, betsToGuesses, rankGuesses } from './predict.js';
 
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.get('preview');
@@ -34,6 +35,8 @@ const el = {
   wDepBox: $('#w-dep-box'), wDep: $('#w-dep'), wWinBox: $('#w-win-box'), wWin: $('#w-win'), wFoot: $('#w-foot'),
   under: $('#w-under'), wDots: $('#w-dots'),
   finance: $('#finance'),
+  predict: $('#predict'), pIco: $('#p-ico'), pK: $('#p-k'), pTitle: $('#p-title'), pChip: $('#p-chip'), pSep: $('#p-sep'),
+  pN: $('#p-n'), pNK: $('#p-n-k'), pNV: $('#p-n-v'), pLast: $('#p-last'), pLastK: $('#p-last-k'), pLastV: $('#p-last-v'),
   layers: $('#layers'),
 };
 
@@ -87,6 +90,8 @@ async function main() {
   db.on('widgets/layout', (v) => { S.layout = v; applyLayout(); });
   db.on('widgets/finance', (v) => { S.finance = v; paintBar(); });
   db.on('widgets/stats', (v) => { S.stats = v; paintBar(); });
+  db.on(PRED_CFG_PATH, (v) => { S.predCfg = v; });
+  db.on(PRED_PATH, (v) => { S.prediction = v; paintPredict(); });
   if (SHOW_LAYERS) db.on('widgets/image_layers', paintLayers);
 
   setInterval(() => { feed.rotate(); paintWheel(); }, 1000);
@@ -610,6 +615,100 @@ function applyLayout() {
   const finance = { ...DEFAULT_LAYOUT.finance, ...L.finance };
   place(el.wrap, widget, num(widget.w) / TRACKER_W);
   place(el.finance, finance, num(finance.scale));
+  const predict = { ...DEFAULT_LAYOUT.predict, ...L.predict };
+  place(el.predict, predict, num(predict.scale));
+}
+
+/* ───────────────────────────── Прогноз ───────────────────────────── */
+
+// «Сколько даст <слот>?» — одна стрічка. Поки прийом відкрито, ставки питаємо в бота
+// чату раз на кілька секунд; після закриття вони вже лежать у базі (див. predict.js).
+const PRED_SAMPLE = {            // щоб у редакторі позицій було що рухати
+  sample: true, state: 'open', slot: 'The Dog House', cmd: 'даст',
+  bets: [{ n: 'zloy_kot', v: 15000 }, { n: 'MaxWin777', v: 12500 }, { n: 'Sanya_Dep', v: 11750 }],
+};
+let predLive = [];               // ставки з бота для відкритого прийому
+let predFor = null;              // since прийому, для якого вони зібрані
+let predTimer = null;
+
+function currentPrediction() {
+  const p = S.prediction && S.prediction.state ? S.prediction : null;
+  return p || (LAYOUT_PREVIEW ? PRED_SAMPLE : null);
+}
+
+async function pollPredict() {
+  const p = currentPrediction();
+  if (!p || p.state !== 'open' || p.sample) return;
+  try {
+    const data = await fetchGuesses(S.predCfg, { cmd: p.cmd, since: p.since });
+    if (currentPrediction()?.since !== p.since) return;     // поки чекали, прийом змінився
+    predLive = data.guesses;
+    predFor = p.since;
+    drawPredict();
+  } catch (e) { /* бот мовчить — лишаємо, що було; спробуємо за мить */ }
+}
+
+function paintPredict() {
+  const p = currentPrediction();
+  setVisible(el.predict, !!p, 320);
+  clearInterval(predTimer);
+  predTimer = null;
+  if (!p) return;
+  if (p.state === 'open' && !p.sample) {
+    if (predFor !== p.since) { predLive = []; predFor = p.since; }
+    pollPredict();
+    predTimer = setInterval(pollPredict, 2500);
+  }
+  drawPredict();
+}
+
+function drawPredict() {
+  const p = currentPrediction();
+  if (!p) return;
+  const open = p.state === 'open', done = p.state === 'done';
+  const all = open && !p.sample ? (predFor === p.since ? predLive : []) : betsToGuesses(p.bets);
+  const slot = `<u>${esc(p.slot)}</u>`;
+  const best = done ? rankGuesses(all, p.result)[0] : null;
+  const last = all[all.length - 1];
+  el.predict.dataset.state = p.state;
+
+  el.pIco.hidden = !best;
+  setText(el.pK, done ? `${p.slot} дал ${money(p.result)}` : open ? 'Прогноз' : 'Прогноз · ставки приняты');
+  setHTML(el.pTitle, done ? (best ? `Ближе всех —${`<u>${esc(best.name)}</u>`}` : 'Ставок не было') : `Сколько даст${slot}?`);
+  setText(el.pChip, `!${cleanCmd(p.cmd)} число`);
+  el.pChip.hidden = !open;
+
+  // правий бік: лічильник і остання ставка, а в підсумку — ставка переможця й різниця
+  const showN = done ? !!best : true;
+  const showLast = done ? !!best : open && !!last;
+  el.pSep.hidden = !showN;
+  el.pN.hidden = !showN;
+  el.pLast.hidden = !showLast;
+  const count = String(all.length);
+  if (done && best) {
+    setText(el.pNK, 'Его ставка');
+    setText(el.pNV, money(best.value));
+    setText(el.pLastK, best.diff ? 'Разница' : 'Попал');
+    setHTML(el.pLastV, `${best.diff ? money(best.diff) : 'точно в цель'}<i>из ${count} ${plural(all.length, 'ставки', 'ставок', 'ставок')}</i>`);
+  } else {
+    setText(el.pNK, 'Ставок');
+    if (el.pNV.textContent !== count) {
+      const grew = open && el.pNV.textContent !== '' && Number(count) > Number(el.pNV.textContent);
+      el.pNV.textContent = count;
+      if (grew) pulse(el.pN, 'bump', 700);
+    }
+    if (showLast) {
+      setText(el.pLastK, 'Последняя');
+      const html = `${esc(last.name)}<i>${money(last.value)}</i>`;
+      if (el.pLastV._html !== html) { setHTML(el.pLastV, html); pulse(el.pLast, 'bump', 500); }
+    }
+  }
+}
+
+// 1 ставки · 2 ставок… («из N …» — родительный падеж)
+function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
 }
 
 /* ───────────────────── Фінанси й «розіграно» ───────────────────── */
@@ -802,7 +901,7 @@ if (PREVIEW) {
       const b = node.getBoundingClientRect();
       return { x: b.left, y: b.top, w: b.width, h: b.height };
     };
-    return { widget: rect(el.wrap), finance: rect(el.finance) };
+    return { widget: rect(el.wrap), finance: rect(el.finance), predict: rect(el.predict) };
   };
 }
 

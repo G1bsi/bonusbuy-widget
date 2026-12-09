@@ -227,6 +227,28 @@ main { padding: 20px; }
 
 .fin3 { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fin3 .field { margin-top: 0; }
+
+/* Прогноз (своя вкладка) */
+.pr-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.pr-form .field { margin-top: 0; flex: 1 1 160px; }
+.pr-form .field.grow { flex: 2 1 260px; }
+.pr-form .btn { flex: none; }
+.pr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.pr-q { font: 700 17px/1.35 var(--body); }
+.pr-q small { display: inline; margin-left: 8px; font-size: 13px; color: var(--accent); font-weight: 700; }
+.pr-n { color: var(--dim); }
+.pr-n b { margin-left: 4px; color: var(--text); font: 600 18px/1 var(--display); font-variant-numeric: tabular-nums; }
+.pr-list { margin-top: 10px; display: grid; gap: 4px 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.pr-list .empty { grid-column: 1 / -1; padding: 8px 0 2px; }
+.pr-row { display: flex; align-items: baseline; gap: 10px; padding: 6px 10px; background: var(--field); border-radius: 8px; }
+.pr-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.pr-row span { font: 600 15px/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.pr-row i { font-style: normal; font-size: 12px; color: var(--dim); min-width: 62px; text-align: right; }
+.pr-row.win { background: rgba(245, 197, 24, .14); color: var(--accent); }
+.hint.err { color: var(--loss); }
+.pr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.pr-actions form.line { flex: 1 1 320px; max-width: 520px; margin-top: 0; }
+.pr-actions #pr-clear { margin-left: auto; }
 .c-dep { color: #f39c12 !important; }
 .c-dodep { color: #e74c3c !important; }
 .c-wd { color: #2ecc71 !important; }

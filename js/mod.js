@@ -11,6 +11,10 @@ import { toast, guard, confirmBox, segment, syncInput, syncCheck, numOrNull, fil
 import { readFile, shrink, pastedImage, weight, fmtBytes } from './images.js';
 import { initLayers } from './mod-layers.js';
 import { initLayout } from './mod-layout.js';
+import {
+  PRED_PATH, PRED_CFG_PATH, DEFAULT_CMD, cleanCmd, cleanBot, cleanChannel,
+  fetchGuesses, betsToGuesses, guessesToBets, rankGuesses,
+} from './predict.js';
 
 let db = null;
 const S = {};                    // останній відомий стан бази
@@ -128,6 +132,7 @@ function start() {
   initBattle();
   initWheel();
   initFinance();
+  initPredict();
   initStats();
   initIcons();
   initArchive();
@@ -140,6 +145,7 @@ function start() {
     ['start_balance', 'start_balance'], ['currency', 'start_balance_currency'],
     ['battle', 'battle'], ['icons', 'custom_icons'], ['wheel', 'wheel'],
     ['finance', 'widgets/finance'], ['stats', 'widgets/stats'],
+    ['prediction', PRED_PATH], ['prediction_cfg', PRED_CFG_PATH],
   ].forEach(([key, path]) => watch(key, path));
   watch('stats_log', 'widgets/stats_log', { last: 50 });
 
@@ -763,6 +769,156 @@ function initFinance() {
   onChange(['finance'], () => {
     const data = S.finance || {};
     Object.entries(fields).forEach(([key, input]) => syncInput(input, data[key] ?? ''));
+  });
+}
+
+/* ───────────────────────────── Прогноз ───────────────────────────── */
+
+// «Сколько даст <слот>?» Ставки з чату збирає бот (див. predict.js); тут —
+// відкрити прийом, закрити його (ставки переїжджають у базу) і ввести підсумок.
+function initPredict() {
+  const el = {
+    state: $('#pr-state'), setup: $('#pr-setup'), live: $('#pr-live'),
+    slot: $('#pr-slot'), cmd: $('#pr-cmd'), example: $('#pr-example'), open: $('#pr-open'),
+    q: $('#pr-q'), count: $('#pr-count'), list: $('#pr-list'), err: $('#pr-err'),
+    close: $('#pr-close'), form: $('#pr-result-form'), result: $('#pr-result'), clear: $('#pr-clear'),
+    bot: $('#pr-bot'), channel: $('#pr-channel'), test: $('#pr-test'), testOut: $('#pr-test-out'),
+  };
+  const STATE = { open: 'приём идёт', closed: 'приём закрыт', done: 'итог показан' };
+  const pred = () => (S.prediction && S.prediction.state ? S.prediction : null);
+  const cfg = () => S.prediction_cfg || {};
+  let live = [];          // ставки з бота, поки прийом відкрито
+  let liveFor = 0;        // для якого прийому (since) вони зібрані
+  let timer = null;
+
+  // ── Підключення до бота
+  const saveCfg = debounce(() => guard(db.set(PRED_CFG_PATH, {
+    bot: cleanBot(el.bot.value) || null, channel: cleanChannel(el.channel.value) || null,
+  })), 600);
+  el.bot.addEventListener('input', saveCfg);
+  el.channel.addEventListener('input', saveCfg);
+  onChange(['prediction_cfg'], () => {
+    syncInput(el.bot, cfg().bot ?? '');
+    syncInput(el.channel, cfg().channel ?? '');
+  });
+  el.test.addEventListener('click', async () => {
+    el.testOut.textContent = 'Проверяю…';
+    try {
+      const data = await fetchGuesses(cfg(), { cmd: DEFAULT_CMD, since: Date.now() + 1e9 });
+      el.testOut.textContent = data.live ? 'Бот на связи и слушает чат' : 'Бот отвечает, но чат сейчас не слушает';
+    } catch (e) { el.testOut.textContent = e.message; }
+  });
+  el.cmd.addEventListener('input', () => { el.example.textContent = `!${cleanCmd(el.cmd.value)} 15000`; });
+
+  // ── Відкрити прийом
+  el.open.addEventListener('click', async () => {
+    const slot = el.slot.value.trim();
+    if (!slot) { toast('Впиши название слота', 'err'); el.slot.focus(); return; }
+    const cmd = cleanCmd(el.cmd.value);
+    let since;
+    // час беремо з бота: саме за його годинником він мітить повідомлення
+    try { since = (await fetchGuesses(cfg(), { cmd, since: Date.now() + 1e9 })).now; }
+    catch (e) { toast(`${e.message}. Приём не открыт — проверь подключение к боту.`, 'err'); el.bot.focus(); return; }
+    live = []; liveFor = since;
+    guard(db.set(PRED_PATH, { state: 'open', slot, cmd, since }), 'Приём ставок открыт');
+  });
+
+  // ── Закрити: ставки з бота переїжджають у базу, далі бот уже не потрібен
+  el.close.addEventListener('click', async () => {
+    const p = pred();
+    if (!p || p.state !== 'open') return;
+    let guesses = live, until = Date.now();
+    try {
+      const data = await fetchGuesses(cfg(), { cmd: p.cmd, since: p.since });
+      guesses = data.guesses; until = data.now;
+    } catch (e) {
+      const ok = await confirmBox({
+        title: 'Бот не отвечает', ok: 'Закрыть так',
+        text: `${e.message}. Закрыть приём с теми ставками, что уже получены (${live.length})?`,
+      });
+      if (!ok) return;
+    }
+    guard(db.set(PRED_PATH, { ...p, state: 'closed', until, bets: guessesToBets(guesses) }), `Приём закрыт, ставок: ${guesses.length}`);
+  });
+
+  // ── Підсумок
+  el.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const result = numOrNull(el.result);
+    if (result == null || result < 0) { toast('Впиши, сколько дал слот', 'err'); return; }
+    guard(db.update(PRED_PATH, { state: 'done', result }), 'Победитель на стриме');
+  });
+
+  el.clear.addEventListener('click', async () => {
+    const p = pred();
+    if (p?.state === 'open') {
+      const ok = await confirmBox({ title: 'Убрать прогноз?', text: 'Приём ещё идёт — ставки не сохранятся.', ok: 'Убрать', danger: true });
+      if (!ok) return;
+    }
+    el.result.value = '';
+    guard(db.remove(PRED_PATH));
+  });
+
+  // ── Екран
+  const guesses = () => {
+    const p = pred();
+    if (!p) return [];
+    return p.state === 'open' ? (liveFor === p.since ? live : []) : betsToGuesses(p.bets);
+  };
+  function paintList() {
+    const p = pred();
+    if (!p) return;
+    const all = guesses();
+    setText(el.count, String(all.length));
+    const row = (g, cls = '') => `<div class="pr-row ${cls}"><b>${esc(g.name)}</b><span>${money(g.value)}</span>`
+      + (g.diff != null ? `<i>${g.diff ? '±' + money(g.diff) : 'точно'}</i>` : '') + '</div>';
+    const html = p.state === 'done'
+      ? rankGuesses(all, p.result).slice(0, 12).map((g, i) => row(g, i ? '' : 'win')).join('')
+      : all.slice(-12).reverse().map((g) => row(g)).join('');
+    setHTML(el.list, html || '<p class="empty">Ставок пока нет.</p>');
+  }
+  async function poll() {
+    const p = pred();
+    if (!p || p.state !== 'open') return;
+    try {
+      const data = await fetchGuesses(cfg(), { cmd: p.cmd, since: p.since });
+      if (pred()?.since !== p.since) return;            // поки чекали, прийом змінився
+      live = data.guesses; liveFor = p.since;
+      el.err.hidden = data.live;
+      if (!data.live) el.err.textContent = 'Бот сейчас не слушает чат — новые ставки не приходят.';
+    } catch (e) {
+      el.err.hidden = false;
+      el.err.textContent = `${e.message} — список не обновляется.`;
+    }
+    paintList();
+  }
+
+  onChange(['prediction', 'slots', 'active_index'], () => {
+    const p = pred();
+    setText(el.state, p ? STATE[p.state] || '' : '');
+    el.clear.textContent = p?.state === 'done' ? 'Убрать со стрима' : 'Отменить и убрать';
+    el.setup.hidden = !!p;
+    el.live.hidden = !p;
+    clearInterval(timer); timer = null;
+    if (!p) {
+      // зручний старт: підставляємо поточний слот трекера
+      const { slots, active } = soloState();
+      if (!el.slot.value && document.activeElement !== el.slot && slots[active]) el.slot.value = slots[active].name || '';
+      el.err.hidden = true;
+      return;
+    }
+    el.q.innerHTML = `Сколько даст ${esc(p.slot)}?<small>!${esc(cleanCmd(p.cmd))} число</small>`;
+    el.close.hidden = p.state !== 'open';
+    el.form.hidden = p.state === 'open';
+    if (p.state !== 'open') el.err.hidden = true;
+    if (p.state === 'closed' && !el.result.value && document.activeElement !== el.result) {
+      // якщо слот уже відкрито в трекері — його виграш і є підсумок
+      const hit = soloState().slots.find((x) => String(x.name || '').toLowerCase() === String(p.slot).toLowerCase() && num(x.win) > 0);
+      if (hit) el.result.value = num(hit.win);
+    }
+    if (p.state === 'done') syncInput(el.result, p.result ?? '');
+    paintList();
+    if (p.state === 'open') { poll(); timer = setInterval(poll, 3000); }
   });
 }
 

@@ -45,6 +45,7 @@
 
   <nav class="tabs" id="tabs">
     <button type="button" data-tab="live" class="on">Эфир</button>
+    <button type="button" data-tab="predict">Прогноз</button>
     <button type="button" data-tab="stats">Розыгрыши</button>
     <button type="button" data-tab="layers">Слои</button>
     <button type="button" data-tab="layout">Позиции</button>
@@ -234,6 +235,57 @@
           </article>
         </div>
 
+      </div>
+    </section>
+
+    <!-- ───────── Прогноз «Сколько даст …?» ───────── -->
+    <section class="panel" data-panel="predict">
+      <div class="narrow wide-ok">
+        <article class="card">
+          <h2>Прогноз <span class="muted" id="pr-state"></span></h2>
+
+          <!-- Шаг 1: что спрашиваем -->
+          <div id="pr-setup">
+            <div class="pr-form">
+              <label class="field grow"><span>Слот</span>
+                <input type="text" id="pr-slot" list="slot-names" placeholder="Название слота" autocomplete="off"></label>
+              <label class="field"><span>Команда в чате</span>
+                <input type="text" id="pr-cmd" placeholder="даст" autocomplete="off"></label>
+              <button type="button" class="btn primary" id="pr-open">Открыть приём ставок</button>
+            </div>
+            <p class="hint">На стриме появится окно «Сколько даст …?». Зрители пишут в чат <b id="pr-example">!даст 15000</b>, считается первая ставка.</p>
+          </div>
+
+          <!-- Шаг 2–3: приём идёт / закрыт / итог -->
+          <div id="pr-live" hidden>
+            <div class="pr-head">
+              <div class="pr-q" id="pr-q"></div>
+              <div class="pr-n">Ставок: <b id="pr-count">0</b></div>
+            </div>
+            <div class="pr-list" id="pr-list"></div>
+            <p class="hint err" id="pr-err" hidden></p>
+            <div class="pr-actions">
+              <button type="button" class="btn" id="pr-close">Закрыть приём</button>
+              <form class="line tight" id="pr-result-form" hidden>
+                <input type="number" id="pr-result" placeholder="Итог: сколько дал слот" step="any" min="0" inputmode="decimal">
+                <button class="btn primary fit">Показать победителя</button>
+              </form>
+              <button type="button" class="btn danger" id="pr-clear">Убрать со стрима</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Подключение к боту чата</h2>
+          <div class="pr-form">
+            <label class="field grow"><span>Адрес сайта бота</span>
+              <input type="url" id="pr-bot" placeholder="https://….onrender.com" autocomplete="off"></label>
+            <label class="field"><span>Канал Kick</span>
+              <input type="text" id="pr-channel" placeholder="ник канала" autocomplete="off"></label>
+            <button type="button" class="btn" id="pr-test">Проверить связь</button>
+          </div>
+          <p class="hint" id="pr-test-out">Ставки из чата собирает бот — виджет и модерка берут их с его сайта.</p>
+        </article>
       </div>
     </section>
 

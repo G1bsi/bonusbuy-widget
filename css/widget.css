@@ -471,3 +471,42 @@ body {
 .layer.on .l-slide { transform: none; opacity: 1; }
 .layer.on.float .l-float { animation: float 6s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-12px) rotate(.5deg); } }
+
+/* ───────── Прогноз «Сколько даст …?» ─────────
+   Одна узкая строка в духе «финансов»: вопрос, команда, счётчик, последняя ставка;
+   после итога — победитель. Игру почти не закрывает. */
+
+.predict {
+  position: absolute; left: 560px; top: 24px; z-index: 15; transform-origin: top left;
+  display: flex; align-items: center; gap: 14px; height: 58px; box-sizing: border-box; padding: 0 22px;
+  width: max-content; white-space: nowrap; border-radius: 18px;
+  background: rgba(14, 13, 11, .92); outline: 1.5px solid rgba(245, 197, 24, .5); outline-offset: -1.5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+  opacity: 0; margin-top: -14px; transition: opacity .3s ease, margin-top .45s cubic-bezier(.16, 1, .3, 1), outline-color .3s ease;
+}
+.predict.is-in { opacity: 1; margin-top: 0; }
+.predict[data-state="done"] { outline-color: rgba(74, 222, 128, .55); padding-left: 12px; }
+
+.p-ico {
+  flex: none; width: 44px; height: 36px; background: var(--crown) center / contain no-repeat; transform: rotate(-12deg);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .7)); animation: crownDrop .7s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.predict small {
+  display: block; font: 700 10px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .6);
+}
+.predict b { display: block; margin-top: 4px; font: 800 20px/1.1 var(--body); color: #fff; font-variant-numeric: tabular-nums; }
+.p-q b { display: flex; align-items: baseline; }
+.p-q b u { text-decoration: none; color: var(--accent); max-width: 420px; overflow: hidden; text-overflow: ellipsis; margin: 0 .28em; }
+.p-q b u:last-child { margin-right: 0; }
+.p-chip {
+  padding: 8px 14px 9px; border-radius: 10px; border: 2px dashed rgba(245, 197, 24, .7); color: var(--accent);
+  font: 600 21px/1 var(--display); letter-spacing: .04em;
+}
+.p-sep { width: 2px; height: 32px; border-radius: 2px; background: rgba(255, 255, 255, .18); }
+.p-n b { color: var(--accent); }
+.p-last b i { font-style: normal; margin-left: 8px; color: var(--win); }
+.predict[data-state="done"] .p-last b i { color: var(--dim); font-size: 14px; font-weight: 700; }
+/* новая ставка: имя с числом поднимаются снизу, счётчик на миг вспыхивает */
+.p-last.bump b { animation: p-up .45s cubic-bezier(.16, 1, .3, 1); }
+.p-n.bump b { animation: fin-bump .7s cubic-bezier(.34, 1.56, .64, 1); --c: #fff; }
+@keyframes p-up { from { opacity: 0; transform: translateY(10px); } }
