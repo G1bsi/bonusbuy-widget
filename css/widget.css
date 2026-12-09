@@ -504,6 +504,7 @@ body {
 .p-q b { display: flex; align-items: baseline; }
 .p-q b u { text-decoration: none; color: var(--accent); max-width: 420px; overflow: hidden; text-overflow: ellipsis; margin: 0 .28em; }
 .p-q b u:last-child { margin-right: 0; }
+.p-own { max-width: 760px; overflow: hidden; text-overflow: ellipsis; }
 .p-chip {
   padding: 8px 14px 9px; border-radius: 10px; border: 2px dashed rgba(245, 197, 24, .7); color: var(--accent);
   font: 600 21px/1 var(--display); letter-spacing: .04em;

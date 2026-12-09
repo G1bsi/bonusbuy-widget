@@ -780,6 +780,7 @@ function initPredict() {
   const el = {
     state: $('#pr-state'), setup: $('#pr-setup'), live: $('#pr-live'),
     slot: $('#pr-slot'), cmd: $('#pr-cmd'), example: $('#pr-example'), open: $('#pr-open'),
+    mode: $('#pr-mode'), slotField: $('#pr-slot-field'), ownField: $('#pr-own-field'), question: $('#pr-question'), hint: $('#pr-hint'),
     q: $('#pr-q'), count: $('#pr-count'), list: $('#pr-list'), err: $('#pr-err'),
     close: $('#pr-close'), form: $('#pr-result-form'), result: $('#pr-result'), clear: $('#pr-clear'),
     bot: $('#pr-bot'), channel: $('#pr-channel'), test: $('#pr-test'), testOut: $('#pr-test-out'),
@@ -808,19 +809,49 @@ function initPredict() {
       el.testOut.textContent = data.live ? 'Бот на связи и слушает чат' : 'Бот отвечает, но чат сейчас не слушает';
     } catch (e) { el.testOut.textContent = e.message; }
   });
-  el.cmd.addEventListener('input', () => { el.example.textContent = `!${cleanCmd(el.cmd.value)} 15000`; });
+
+  // ── Про що питаємо: слот («Сколько даст …?») чи своє питання зі своєю командою
+  const MODE_KEY = 'bbw-pred-mode';
+  let mode = localStorage.getItem(MODE_KEY) === 'own' ? 'own' : 'slot';
+  const example = () => {
+    const word = el.cmd.value.trim() ? cleanCmd(el.cmd.value) : (mode === 'own' ? 'команда' : DEFAULT_CMD);
+    el.example.textContent = `!${word} 15000`;
+  };
+  const paintMode = () => {
+    const own = mode === 'own';
+    el.mode.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    el.slotField.hidden = own;
+    el.ownField.hidden = !own;
+    el.cmd.placeholder = own ? 'одно слово, без «!»' : DEFAULT_CMD;
+    el.hint.textContent = own ? 'На стриме появится твой вопрос.' : 'На стриме появится окно «Сколько даст …?».';
+    example();
+  };
+  el.mode.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mode]');
+    if (!b || b.dataset.mode === mode) return;
+    mode = b.dataset.mode;
+    localStorage.setItem(MODE_KEY, mode);
+    paintMode();
+    (mode === 'own' ? el.question : el.slot).focus();
+  });
+  el.cmd.addEventListener('input', example);
+  paintMode();
 
   // ── Відкрити прийом
   el.open.addEventListener('click', async () => {
-    const slot = el.slot.value.trim();
-    if (!slot) { toast('Впиши название слота', 'err'); el.slot.focus(); return; }
+    const own = mode === 'own';
+    const slot = own ? null : el.slot.value.trim();
+    const question = own ? el.question.value.trim().replace(/\s+/g, ' ') : null;
+    if (!own && !slot) { toast('Впиши название слота', 'err'); el.slot.focus(); return; }
+    if (own && !question) { toast('Впиши вопрос', 'err'); el.question.focus(); return; }
+    if (own && !el.cmd.value.trim()) { toast('Впиши команду для чата', 'err'); el.cmd.focus(); return; }
     const cmd = cleanCmd(el.cmd.value);
     let since;
     // час беремо з бота: саме за його годинником він мітить повідомлення
     try { since = (await fetchGuesses(cfg(), { cmd, since: Date.now() + 1e9 })).now; }
     catch (e) { toast(`${e.message}. Приём не открыт — проверь подключение к боту.`, 'err'); el.bot.focus(); return; }
     live = []; liveFor = since;
-    guard(db.set(PRED_PATH, { state: 'open', slot, cmd, since }), 'Приём ставок открыт');
+    guard(db.set(PRED_PATH, { state: 'open', slot, question, cmd, since }), 'Приём ставок открыт');
   });
 
   // ── Закрити: ставки з бота переїжджають у базу, далі бот уже не потрібен
@@ -845,7 +876,7 @@ function initPredict() {
   el.form.addEventListener('submit', (e) => {
     e.preventDefault();
     const result = numOrNull(el.result);
-    if (result == null || result < 0) { toast('Впиши, сколько дал слот', 'err'); return; }
+    if (result == null || result < 0) { toast(pred()?.question ? 'Впиши итог — правильное число' : 'Впиши, сколько дал слот', 'err'); return; }
     guard(db.update(PRED_PATH, { state: 'done', result }), 'Победитель на стриме');
   });
 
@@ -907,13 +938,14 @@ function initPredict() {
       el.err.hidden = true;
       return;
     }
-    el.q.innerHTML = `Сколько даст ${esc(p.slot)}?<small>!${esc(cleanCmd(p.cmd))} число</small>`;
+    el.q.innerHTML = `${p.question ? esc(p.question) : `Сколько даст ${esc(p.slot)}?`}<small>!${esc(cleanCmd(p.cmd))} число</small>`;
+    el.result.placeholder = p.question ? 'Итог: правильное число' : 'Итог: сколько дал слот';
     el.close.hidden = p.state !== 'open';
     el.form.hidden = p.state === 'open';
     if (p.state !== 'open') el.err.hidden = true;
     if (p.state === 'closed' && !el.result.value && document.activeElement !== el.result) {
       // якщо слот уже відкрито в трекері — його виграш і є підсумок
-      const hit = soloState().slots.find((x) => String(x.name || '').toLowerCase() === String(p.slot).toLowerCase() && num(x.win) > 0);
+      const hit = p.slot && soloState().slots.find((x) => String(x.name || '').toLowerCase() === String(p.slot).toLowerCase() && num(x.win) > 0);
       if (hit) el.result.value = num(hit.win);
     }
     if (p.state === 'done') syncInput(el.result, p.result ?? '');

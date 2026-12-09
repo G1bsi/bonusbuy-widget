@@ -246,14 +246,20 @@
 
           <!-- Шаг 1: что спрашиваем -->
           <div id="pr-setup">
+            <div class="seg pr-mode" id="pr-mode">
+              <button type="button" data-mode="slot" class="on">По слоту</button>
+              <button type="button" data-mode="own">Свой вопрос</button>
+            </div>
             <div class="pr-form">
-              <label class="field grow"><span>Слот</span>
+              <label class="field grow" id="pr-slot-field"><span>Слот</span>
                 <input type="text" id="pr-slot" list="slot-names" placeholder="Название слота" autocomplete="off"></label>
+              <label class="field grow" id="pr-own-field" hidden><span>Вопрос</span>
+                <input type="text" id="pr-question" maxlength="80" placeholder="Сколько бонусок выпадет за стрим?" autocomplete="off"></label>
               <label class="field"><span>Команда в чате</span>
-                <input type="text" id="pr-cmd" placeholder="даст" autocomplete="off"></label>
+                <input type="text" id="pr-cmd" maxlength="24" placeholder="даст" autocomplete="off"></label>
               <button type="button" class="btn primary" id="pr-open">Открыть приём ставок</button>
             </div>
-            <p class="hint">На стриме появится окно «Сколько даст …?». Зрители пишут в чат <b id="pr-example">!даст 15000</b>, считается первая ставка.</p>
+            <p class="hint"><span id="pr-hint">На стриме появится окно «Сколько даст …?».</span> Зрители отвечают в чате числом: <b id="pr-example">!даст 15000</b>. Побеждает тот, кто ближе к итогу; считается первая ставка.</p>
           </div>
 
           <!-- Шаг 2–3: приём идёт / закрыт / итог -->

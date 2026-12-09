@@ -19,7 +19,8 @@ export const PRED_CFG_PATH = 'widgets/prediction_cfg';
 export const DEFAULT_CMD = 'даст';
 export const MAX_BETS = 800;          // більше в базу не кладемо
 
-export const cleanCmd = (cmd) => String(cmd ?? '').trim().toLowerCase().replace(/^!+/, '') || DEFAULT_CMD;
+// Команда — одне слово до 24 знаків: саме так її розбирає бот.
+export const cleanCmd = (cmd) => String(cmd ?? '').trim().toLowerCase().replace(/^!+\s*/, '').split(/[\s!]+/)[0].slice(0, 24) || DEFAULT_CMD;
 export const cleanBot = (url) => String(url ?? '').trim().replace(/\/+$/, '');
 export const cleanChannel = (ch) => String(ch ?? '').trim().toLowerCase().replace(/^@/, '');
 

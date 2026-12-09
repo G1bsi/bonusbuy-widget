@@ -674,14 +674,15 @@ function drawPredict() {
   predShown = true;
   const open = p.state === 'open', done = p.state === 'done';
   const all = open && !p.sample ? (predFor === p.since ? predLive : []) : betsToGuesses(p.bets);
+  const own = String(p.question || '').trim();          // своє питання замість «Сколько даст <слот>?»
   const slot = `<u>${esc(p.slot)}</u>`;
   const best = done ? rankGuesses(all, p.result)[0] : null;
   const last = all[all.length - 1];
   el.predict.dataset.state = p.state;
 
   el.pIco.hidden = !best;
-  setText(el.pK, done ? `${p.slot} дал ${money(p.result)}` : open ? 'Прогноз' : 'Прогноз · ставки приняты');
-  setHTML(el.pTitle, done ? (best ? `Ближе всех —${`<u>${esc(best.name)}</u>`}` : 'Ставок не было') : `Сколько даст${slot}?`);
+  setText(el.pK, done ? (own ? `Итог — ${money(p.result)}` : `${p.slot} дал ${money(p.result)}`) : open ? 'Прогноз' : 'Прогноз · ставки приняты');
+  setHTML(el.pTitle, done ? (best ? `Ближе всех —${`<u>${esc(best.name)}</u>`}` : 'Ставок не было') : own ? `<span class="p-own">${esc(own)}</span>` : `Сколько даст${slot}?`);
   setText(el.pChip, `!${cleanCmd(p.cmd)} число`);
   el.pChip.hidden = !open;
 

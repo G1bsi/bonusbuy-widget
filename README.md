@@ -50,7 +50,8 @@ GET <сайт бота>/api/guesses?channel=<канал>&cmd=даст&since=<м�
 ```
 
 Адресу бота й канал вписують у модерці («Подключение к боту чата»), вони лежать у `widgets/prediction_cfg`.
-Сам прогноз — у `widgets/prediction`: `{ state: open|closed|done, slot, cmd, since, until, bets, result }`.
+Сам прогноз — у `widgets/prediction`: `{ state: open|closed|done, slot, question, cmd, since, until, bets, result }`.
+Питати можна про слот («Сколько даст …?») або своє (`question`) зі своєю командою; відповідь у чаті — завжди число.
 Стрічка прив'язана до правого краю й росте вліво: у `widgets/layout/predict` лежить `{ r, y, scale }`, де `r` — її правий бік.
 Поки прийом відкрито, віджет і модерка опитують бота; коли його закривають, ставки записуються в базу,
 і бот далі не потрібен. У пісочниці (`?demo=1`) бота замінюють вигадані глядачі.

@@ -229,6 +229,7 @@ main { padding: 20px; }
 .fin3 .field { margin-top: 0; }
 
 /* Прогноз (своя вкладка) */
+.pr-mode { width: max-content; max-width: 100%; margin-bottom: 10px; }
 .pr-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .pr-form .field { margin-top: 0; flex: 1 1 160px; }
 .pr-form .field.grow { flex: 2 1 260px; }
